@@ -109,15 +109,24 @@
     .author-btns { display: flex; gap: 4px; flex-wrap: wrap; }
     .author-btns button { font-size: 0.75rem; padding: 5px 8px; }
 
-    /* ログインモーダル */
-    #login-modal {
+    /* モーダル共通 */
+    .modal-overlay {
       position: fixed; inset: 0; background: rgba(0,0,0,0.8);
       display: none; align-items: center; justify-content: center; z-index: 999;
     }
     .modal-box {
       background: var(--panel); padding: 20px; border-radius: 10px;
-      width: 90%; max-width: 360px; border: 1px solid #444;
+      width: 90%; max-width: 420px; max-height: 80vh; overflow-y: auto; border: 1px solid #444;
     }
+    .picker-grid {
+      display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0;
+    }
+    .picker-item {
+      width: 64px; height: 64px; position: relative; cursor: pointer;
+      border-radius: 4px; overflow: hidden; border: 2px solid #444;
+    }
+    .picker-item:hover { border-color: #06d6a0; }
+    .picker-item img { width: 100%; height: 100%; object-fit: cover; }
 
     /* ペーストプレビュー */
     #paste-preview-box {
@@ -179,7 +188,7 @@
   <audio id="bgm-audio" src="./bgm.wav" loop preload="auto"></audio>
 
   <!-- 名前ログインモーダル -->
-  <div id="login-modal">
+  <div id="login-modal" class="modal-overlay">
     <div class="modal-box">
       <h3 style="margin-top:0;">👤 名前でログイン</h3>
       <p style="font-size:0.85rem; color:#ccc;">パスワード不要！名前を入れると、自分のティア表管理やクイズの記録が保存されます。</p>
@@ -187,6 +196,18 @@
         <input type="text" id="login-name-input" placeholder="名前を入力（例：けーしろー）" style="flex:1;" />
         <button id="login-submit-btn">決定</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 過去キャラ再利用モーダル -->
+  <div id="picker-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">📂 過去キャラから追加</h3>
+        <button class="secondary" id="close-picker-btn" style="padding:4px 8px;">閉じる</button>
+      </div>
+      <p style="font-size:0.8rem; color:#aaa; margin:6px 0;">クリックしたキャラを今のランキングの未分類に追加します。</p>
+      <div id="picker-grid" class="picker-grid"></div>
     </div>
   </div>
 
@@ -232,11 +253,14 @@
   <div id="editor-view" style="display:none;">
     <!-- キャラ登録パネル -->
     <div class="panel" id="upload-panel">
-      <div style="font-size:0.85rem; margin-bottom:6px; color:#ccc;">
-        ① キャラを登録（ファイル選択 または <strong>画像をコピーして Ctrl+V で貼り付け</strong>）
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+        <div style="font-size:0.85rem; color:#ccc;">
+          ① このランキングの選択肢を追加（ファイル選択 または <strong>画像をコピーして Ctrl+V</strong>）
+        </div>
+        <button class="secondary" id="open-picker-btn" style="font-size:0.75rem; padding:4px 8px;">📂 過去キャラから追加</button>
       </div>
       <div class="controls">
-        <input type="text" id="char-name-input" placeholder="キャラ名（例：カービィ）" />
+        <input type="text" id="char-name-input" placeholder="キャラ名（例：クリボー、SAOなど）" />
         <input type="file" id="char-file-input" accept="image/*" />
         <button id="upload-btn">追加する</button>
       </div>
@@ -260,7 +284,7 @@
     <!-- 保存・公開パネル -->
     <div class="panel" id="save-panel">
       <div class="controls">
-        <input type="text" id="tier-title" placeholder="お題（例：可愛さランキング）" />
+        <input type="text" id="tier-title" placeholder="お題（例：可愛さランキング、神台ランキング）" />
         <input type="text" id="tier-author" placeholder="作成者名" />
         <button id="save-btn">保存してホームに公開（同名は上書き）</button>
         <button class="secondary" id="reset-btn">配置を戻す</button>
@@ -349,6 +373,34 @@
       const { data } = await sb.from('quiz_scores').select('tier_list_id').eq('player_name', currentUser);
       if (data) data.forEach(r => unlockTier(r.tier_list_id));
     }
+
+    // ============================================================
+    // 過去キャラから追加（任意再利用）
+    // ============================================================
+    document.getElementById('open-picker-btn').addEventListener('click', () => {
+      const grid = document.getElementById('picker-grid');
+      grid.innerHTML = '';
+      const existingIds = new Set(Array.from(document.querySelectorAll('.char-card')).map(c => c.dataset.id));
+      allCharacters.forEach(c => {
+        if (existingIds.has(c.id)) return;
+        const item = document.createElement('div');
+        item.className = 'picker-item';
+        item.title = c.name;
+        item.innerHTML = `<img src="${c.image_url}" alt="${c.name}"><div class="char-name">${c.name}</div>`;
+        item.addEventListener('click', () => {
+          document.getElementById('pool').appendChild(createCharCard(c));
+          SE.drop();
+          item.remove();
+        });
+        grid.appendChild(item);
+      });
+      if (!grid.children.length) grid.innerHTML = '<div style="color:#aaa; font-size:0.85rem;">追加できる過去キャラがありません。</div>';
+      document.getElementById('picker-modal').style.display = 'flex';
+    });
+
+    document.getElementById('close-picker-btn').addEventListener('click', () => {
+      document.getElementById('picker-modal').style.display = 'none';
+    });
 
     // ============================================================
     // サウンド
@@ -445,7 +497,7 @@
     });
 
     // ============================================================
-    // 画面切り替え
+    // 画面切り替え（ランキングごとに選択肢を独立表示）
     // ============================================================
     function showHome() {
       history.replaceState(null, '', location.pathname);
@@ -462,12 +514,13 @@
       document.getElementById('quiz-result').style.display = 'none';
       document.getElementById('after-quiz-view-btn').style.display = 'none';
       document.getElementById('history-log').innerHTML = '';
+      document.getElementById('upload-status').textContent = '';
 
       buildBoard();
       const pool = document.getElementById('pool');
       pool.innerHTML = '';
-      allCharacters.forEach(c => pool.appendChild(createCharCard(c)));
 
+      const charMap = Object.fromEntries(allCharacters.map(c => [c.id, c]));
       const badge = document.getElementById('mode-badge');
       const uploadPanel = document.getElementById('upload-panel');
       const savePanel = document.getElementById('save-panel');
@@ -480,6 +533,7 @@
       document.getElementById('attempt-status').textContent = '試行回数: 0回';
 
       if (mode === 'create') {
+        // 新規作成：空のプールから、このランキング専用のキャラだけをアップロード
         badge.style.display = 'none';
         uploadPanel.style.display = 'block';
         savePanel.style.display = 'block';
@@ -487,34 +541,38 @@
         document.getElementById('tier-title').value = '';
         document.getElementById('tier-author').value = currentUser;
       } else if (mode === 'view' && tierData) {
+        const isMine = (tierData.author === currentUser);
         badge.style.display = 'inline-block';
-        badge.textContent = '閲覧・編集モード';
+        badge.textContent = isMine ? '閲覧・編集モード' : '閲覧モード';
         badge.className = 'badge';
-        uploadPanel.style.display = 'none';
-        savePanel.style.display = (tierData.author === currentUser) ? 'block' : 'none';
+        uploadPanel.style.display = isMine ? 'block' : 'none';
+        savePanel.style.display = isMine ? 'block' : 'none';
         quizPanel.style.display = 'none';
         document.getElementById('tier-title').value = tierData.title;
         document.getElementById('tier-author').value = tierData.author;
+
+        // このランキングに含まれるキャラだけを配置
         Object.entries(tierData.data).forEach(([tierKey, ids]) => {
           const container = document.querySelector(`.tier-items[data-tier="${tierKey}"]`);
           if (!container) return;
           ids.forEach(id => {
-            const card = document.querySelector(`.char-card[data-id="${id}"]`);
-            if (card) container.appendChild(card);
+            if (charMap[id]) container.appendChild(createCharCard(charMap[id]));
           });
         });
       } else if (mode === 'template' && tierData) {
         badge.style.display = 'inline-block';
         badge.textContent = 'お題から作成';
         badge.className = 'badge template';
-        uploadPanel.style.display = 'none';
+        uploadPanel.style.display = 'block'; // 追加キャラも足せる
         savePanel.style.display = 'block';
         quizPanel.style.display = 'none';
         document.getElementById('tier-title').value = tierData.title;
         document.getElementById('tier-author').value = currentUser;
-        const targetIds = new Set(Object.values(tierData.data).flat());
-        document.querySelectorAll('.char-card').forEach(card => {
-          if (!targetIds.has(card.dataset.id)) card.remove();
+
+        // このランキングのキャラだけを未分類に表示
+        const targetIds = [...new Set(Object.values(tierData.data).flat())];
+        targetIds.forEach(id => {
+          if (charMap[id]) pool.appendChild(createCharCard(charMap[id]));
         });
       } else if (mode === 'quiz' && tierData) {
         currentQuizItem = tierData;
@@ -529,9 +587,9 @@
         document.getElementById('quiz-info').textContent =
           `お題：「${tierData.title}」（${tierData.author}さんのティア表）— 全員一致するまで入れ替えて当てろ！`;
 
-        const targetIds = new Set(Object.values(quizAnswerData).flat());
-        document.querySelectorAll('.char-card').forEach(card => {
-          if (!targetIds.has(card.dataset.id)) card.remove();
+        const targetIds = [...new Set(Object.values(quizAnswerData).flat())];
+        targetIds.forEach(id => {
+          if (charMap[id]) pool.appendChild(createCharCard(charMap[id]));
         });
         loadScoreboard();
       }
@@ -542,7 +600,7 @@
     document.getElementById('go-create-btn').addEventListener('click', () => openEditorMode('create'));
 
     // ============================================================
-    // ホーム画面（お題ごとにグループ化して作成者別クイズを表示）
+    // ホーム画面（誰でも削除可能 + お題ごとにグループ化）
     // ============================================================
     async function loadDriveLists() {
       const { data, error } = await sb
@@ -560,7 +618,7 @@
     }
 
     async function deleteTierList(id, title, author) {
-      if (!confirm(`「${title}」（${author}）を削除しますか？\n（この操作は元に戻せません）`)) return;
+      if (!confirm(`「${title}」（作成者：${author}）を削除しますか？\n（この操作は元に戻せません）`)) return;
       const { error } = await sb.from('tier_lists').delete().eq('id', id);
       if (error) { alert('削除エラー: ' + error.message); return; }
       SE.miss();
@@ -586,7 +644,6 @@
         return;
       }
 
-      // お題（title）ごとにグルーピング
       const groups = new Map();
       list.forEach(item => {
         if (!groups.has(item.title)) groups.set(item.title, []);
@@ -595,7 +652,7 @@
 
       container.innerHTML = '';
       groups.forEach((items, title) => {
-        const rep = items[0]; // 代表データ（サムネイル・テンプレート用）
+        const rep = items[0];
         const ids = Object.values(rep.data || {}).flat();
         const thumbs = ids.slice(0, 5).map(id => charMap[id]?.image_url).filter(Boolean);
 
@@ -633,7 +690,7 @@
             <div class="author-btns">
               <button class="quiz-btn btn-quiz">🎯 クイズ</button>
               ${isUnlocked ? `<button class="secondary btn-view">${isMine ? '✏ 見る/編集' : '👀 見る'}</button>` : ''}
-              ${isMine ? `<button class="danger btn-del">🗑</button>` : ''}
+              <button class="danger btn-del" title="この投稿を削除">🗑</button>
             </div>
           `;
 
@@ -650,10 +707,9 @@
             });
           }
 
-          const delBtn = row.querySelector('.btn-del');
-          if (delBtn) {
-            delBtn.addEventListener('click', () => deleteTierList(item.id, item.title, item.author));
-          }
+          row.querySelector('.btn-del').addEventListener('click', () => {
+            deleteTierList(item.id, item.title, item.author);
+          });
 
           authorListEl.appendChild(row);
         });
@@ -955,7 +1011,6 @@
         const { data: tierData } = await sb.from('tier_lists').select('*').eq('id', targetId).single();
         if (tierData) {
           if (tierId) {
-            // 未解放の他人のティア表URLを直接開いた場合はクイズへ誘導
             const canView = (tierData.author === currentUser) || unlockedTierIds.has(tierData.id);
             openEditorMode(canView ? 'view' : 'quiz', tierData);
           }
