@@ -410,7 +410,8 @@
     ];
 
     let currentUser = localStorage.getItem('tier_user_name') || '';
-    let unlockedTierIds = new Set(JSON.parse(localStorage.getItem('unlocked_tier_ids') || '[]'));
+    // バージョン（id + created_at）単位で閲覧解放を管理し、上書き時は自動で再ロック
+    let unlockedVersions = new Set(JSON.parse(localStorage.getItem('unlocked_tier_versions') || '[]'));
     let allCharacters = [];
     let allTierLists = [];
     let allScores = [];
@@ -425,6 +426,25 @@
     function isTemplateOnly(item) { return Boolean(item?.data && Array.isArray(item.data._template_pool)); }
     function hasImage(char) { return Boolean(char && char.image_url && char.image_url.trim().startsWith('http')); }
 
+    function versionKey(item) {
+      return `${item.id}_${item.created_at || ''}`;
+    }
+
+    function unlockTier(item) {
+      if (!item) return;
+      unlockedVersions.add(versionKey(item));
+      localStorage.setItem('unlocked_tier_versions', JSON.stringify([...unlockedVersions]));
+    }
+
+    function isTierUnlocked(item) {
+      if (!item) return false;
+      if (isAdmin() || (currentUser && item.author === currentUser)) return true;
+      if (unlockedVersions.has(versionKey(item))) return true;
+      // 現在のスコア表に自分のクリア記録があれば解放済みとみなす（上書き時はスコアも消えるため整合が取れる）
+      if (currentUser && allScores.some(s => s.tier_list_id === item.id && s.player_name === currentUser)) return true;
+      return false;
+    }
+
     function extractAllIdsFromItem(item) {
       if (!item?.data) return [];
       if (isTemplateOnly(item)) return item.data._template_pool;
@@ -433,12 +453,6 @@
         .flatMap(([, v]) => Array.isArray(v) ? v : []);
     }
 
-    function unlockTier(id) {
-      unlockedTierIds.add(id);
-      localStorage.setItem('unlocked_tier_ids', JSON.stringify([...unlockedTierIds]));
-    }
-
-    // プレイヤーごとのスコア集計（各クイズのベストスコアを合計）
     function calcPlayerStats(playerName) {
       const playerScores = allScores.filter(s => s.player_name === playerName);
       const bestByQuiz = new Map();
@@ -477,22 +491,15 @@
     }
 
     document.getElementById('user-display').addEventListener('click', openLoginModal);
-    document.getElementById('login-submit-btn').addEventListener('click', async () => {
+    document.getElementById('login-submit-btn').addEventListener('click', () => {
       const name = document.getElementById('login-name-input').value.trim();
       if (!name) return;
       currentUser = name;
       localStorage.setItem('tier_user_name', currentUser);
       document.getElementById('login-modal').style.display = 'none';
       updateUserUI();
-      await syncUnlockedFromScores();
       renderCurrentHomeTab();
     });
-
-    async function syncUnlockedFromScores() {
-      if (!currentUser) return;
-      const { data } = await sb.from('quiz_scores').select('tier_list_id').eq('player_name', currentUser);
-      if (data) data.forEach(r => unlockTier(r.tier_list_id));
-    }
 
     // ============================================================
     // プレイヤーマイページモーダル
@@ -503,7 +510,6 @@
       body.textContent = '読み込み中...';
       document.getElementById('mypage-modal').style.display = 'flex';
 
-      // 最新データを反映
       const [scoresRes, tiersRes] = await Promise.all([
         sb.from('quiz_scores').select('*').order('created_at', { ascending: false }).limit(500),
         sb.from('tier_lists').select('*').order('created_at', { ascending: false }).limit(200)
@@ -607,7 +613,7 @@
       table.innerHTML = '<tr><th>順位</th><th>プレイヤー</th><th>ポイント</th><th>試行回数</th></tr>';
       data.forEach((row, i) => {
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td>${i + 1}位</td><td><span class="player-link">${row.player_name}</span></td><td>${row.score} pt</td><td>${row.attempts}回</td>`;
+        tr.innerHTML = `<td>${i + 1}位</td><td><span class="player-link">${row.player_name}</span></td><td>${row.score} pt</td><td>${row.attempts}回</td></tr>`;
         tr.querySelector('.player-link').addEventListener('click', () => {
           document.getElementById('ranking-modal').style.display = 'none';
           openPlayerMyPage(row.player_name);
@@ -848,7 +854,7 @@
     document.getElementById('go-create-btn').addEventListener('click', () => openEditorMode('create'));
 
     // ============================================================
-    // ホーム画面（投稿一覧・お題削除・プレイヤー総合・自分の記録）
+    // ホーム画面
     // ============================================================
     async function loadDriveLists() {
       const [tiersRes, scoresRes] = await Promise.all([
@@ -900,7 +906,6 @@
 
     function renderPlayersRanking() {
       const box = document.getElementById('players-ranking-list');
-      // スコア記録または投稿がある全プレイヤーを集める
       const playerSet = new Set();
       allScores.forEach(s => { if (s.player_name) playerSet.add(s.player_name); });
       allTierLists.forEach(t => { if (t.author) playerSet.add(t.author); });
@@ -972,7 +977,6 @@
           return `<div class="thumb-text" title="${c.name}">${c.name}</div>`;
         }).join('');
 
-        // お題ごとの削除権限：管理者、またはそのお題内の全投稿が自分のものの場合
         const allItemsInTopic = allTierLists.filter(t => t.title === title);
         const canDeleteTopic = isAdmin() || (currentUser && allItemsInTopic.every(i => i.author === currentUser));
 
@@ -1025,7 +1029,7 @@
           rankings.forEach(item => {
             const isMine = currentUser && item.author === currentUser;
             const canDelete = isAdmin() || isMine;
-            const isUnlocked = isMine || isAdmin() || unlockedTierIds.has(item.id);
+            const isUnlocked = isTierUnlocked(item);
 
             const row = document.createElement('div');
             row.className = 'author-row';
@@ -1122,7 +1126,7 @@
     document.getElementById('tab-mine').addEventListener('click', () => setActiveTab('mine'));
 
     // ============================================================
-    // ティア表ボード・キャラ登録・保存
+    // ティア表ボード・キャラ登録・保存（上書き時は確認＆スコアリセット）
     // ============================================================
     function buildBoard() {
       const board = document.getElementById('tier-board');
@@ -1232,14 +1236,40 @@
       const { data: candidates } = await sb.from('tier_lists').select('*').eq('title', title).eq('author', author);
       const existing = (candidates || []).find(item => !isTemplateOnly(item));
 
-      let savedItem, saveError, isOverwrite = false;
+      let savedItem, saveError, isOverwrite = false, resetCount = 0;
+
       if (existing) {
+        // 既存のスコア件数を確認して、上書き確認ダイアログを表示
+        const { count } = await sb
+          .from('quiz_scores')
+          .select('*', { count: 'exact', head: true })
+          .eq('tier_list_id', existing.id);
+
+        resetCount = count || 0;
+        const msg = resetCount > 0
+          ? `「${title}」（${author}）を上書き更新します。\n公平性を保つため、このクイズの既存スコア記録（${resetCount}件）はリセットされます。よろしいですか？`
+          : `既存の「${title}」（${author}）を上書き更新します。よろしいですか？`;
+
+        if (!confirm(msg)) return;
+
         isOverwrite = true;
-        const res = await sb.from('tier_lists').update({ data, created_at: new Date().toISOString() }).eq('id', existing.id).select().single();
-        savedItem = res.data; saveError = res.error;
+        if (resetCount > 0) {
+          const { error: delScoreErr } = await sb.from('quiz_scores').delete().eq('tier_list_id', existing.id);
+          if (delScoreErr) { alert('スコアリセットエラー: ' + delScoreErr.message); return; }
+        }
+
+        const res = await sb
+          .from('tier_lists')
+          .update({ data, created_at: new Date().toISOString() })
+          .eq('id', existing.id)
+          .select()
+          .single();
+        savedItem = res.data;
+        saveError = res.error;
       } else {
         const res = await sb.from('tier_lists').insert([{ title, author, data }]).select().single();
-        savedItem = res.data; saveError = res.error;
+        savedItem = res.data;
+        saveError = res.error;
       }
 
       if (saveError) { alert('保存エラー: ' + saveError.message); return; }
@@ -1249,7 +1279,7 @@
       box.style.display = 'block';
       SE.hit();
       box.innerHTML = `
-        <strong>${isOverwrite ? '既存のランキングを上書き更新しました！' : 'ホーム画面に公開しました！'}</strong> 共有URL：<br>
+        <strong>${isOverwrite ? `既存のランキングを上書き更新しました！（スコア${resetCount}件リセット済）` : 'ホーム画面に公開しました！'}</strong> 共有URL：<br>
         ・🎯 ${author}のクイズURL: <a href="${base}?quiz=${savedItem.id}">${base}?quiz=${savedItem.id}</a><br>
         ・📝 同じお題で作るURL: <a href="${base}?template=${savedItem.id}">${base}?template=${savedItem.id}</a>
       `;
@@ -1352,7 +1382,7 @@
       if (hits === total && total > 0) {
         isCleared = true;
         SE.clear();
-        unlockTier(currentQuizItem.id);
+        unlockTier(currentQuizItem);
         document.getElementById('after-quiz-view-btn').style.display = 'inline-block';
 
         const player = document.getElementById('player-name').value.trim() || currentUser || '名無しの挑戦者';
@@ -1372,7 +1402,7 @@
     document.getElementById('reveal-btn').addEventListener('click', () => {
       if (!quizAnswerData) return;
       isCleared = true;
-      unlockTier(currentQuizItem.id);
+      unlockTier(currentQuizItem);
       document.getElementById('after-quiz-view-btn').style.display = 'inline-block';
 
       Object.entries(quizAnswerData).forEach(([tierKey, ids]) => {
@@ -1401,10 +1431,13 @@
     (async () => {
       updateUserUI();
       if (!currentUser) openLoginModal();
-      await syncUnlockedFromScores();
 
-      const { data } = await sb.from('characters').select('*').order('created_at', { ascending: true });
-      allCharacters = data || [];
+      const [charsRes, scoresRes] = await Promise.all([
+        sb.from('characters').select('*').order('created_at', { ascending: true }),
+        sb.from('quiz_scores').select('*').order('created_at', { ascending: false }).limit(500)
+      ]);
+      allCharacters = charsRes.data || [];
+      allScores = scoresRes.data || [];
 
       const params = new URLSearchParams(location.search);
       const tierId = params.get('tier');
@@ -1418,8 +1451,7 @@
           if (templateId || isTemplateOnly(tierData)) {
             openEditorMode('template', tierData);
           } else if (tierId) {
-            const canView = (tierData.author === currentUser) || isAdmin() || unlockedTierIds.has(tierData.id);
-            openEditorMode(canView ? 'view' : 'quiz', tierData);
+            openEditorMode(isTierUnlocked(tierData) ? 'view' : 'quiz', tierData);
           } else if (quizId) {
             openEditorMode('quiz', tierData);
           }
