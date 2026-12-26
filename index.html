@@ -82,6 +82,11 @@
       align-items: flex-start;
       gap: 8px;
     }
+    .drive-header-btns {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
     .drive-title { font-weight: bold; font-size: 1.05rem; word-break: break-word; }
     .drive-meta { font-size: 0.8rem; color: #aaa; margin-top: 2px; }
     .thumb-row { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
@@ -115,9 +120,34 @@
       flex-wrap: wrap;
     }
     .author-name { font-size: 0.85rem; font-weight: bold; }
+    .player-link {
+      cursor: pointer;
+      color: #90e0ef;
+      text-decoration: underline dotted;
+    }
+    .player-link:hover { color: #fff; }
     .author-btns { display: flex; gap: 4px; flex-wrap: wrap; }
     .author-btns button { font-size: 0.75rem; padding: 5px 8px; }
     .empty-note { font-size: 0.8rem; color: #888; padding: 4px 2px; }
+
+    /* マイページ・スコアサマリー */
+    .stat-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 10px 0 14px;
+    }
+    .stat-box {
+      flex: 1;
+      min-width: 100px;
+      background: #16161a;
+      border: 1px solid #3a3a42;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-label { font-size: 0.75rem; color: #aaa; }
+    .stat-value { font-size: 1.25rem; font-weight: bold; color: #06d6a0; margin-top: 2px; }
 
     /* モーダル共通 */
     .modal-overlay {
@@ -126,7 +156,7 @@
     }
     .modal-box {
       background: var(--panel); padding: 20px; border-radius: 10px;
-      width: 90%; max-width: 440px; max-height: 80vh; overflow-y: auto; border: 1px solid #444;
+      width: 92%; max-width: 520px; max-height: 85vh; overflow-y: auto; border: 1px solid #444;
     }
     .picker-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
     .picker-item {
@@ -174,7 +204,6 @@
       color: #fff; font-size: 10px; text-align: center; padding: 2px 1px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    /* 画像なし（文字のみ）正方形カード */
     .text-only-card {
       width: 100%; height: 100%;
       background: linear-gradient(135deg, #2b2d42, #3d4466);
@@ -208,7 +237,7 @@
 
   <!-- 名前ログインモーダル -->
   <div id="login-modal" class="modal-overlay">
-    <div class="modal-box">
+    <div class="modal-box" style="max-width:380px;">
       <h3 style="margin-top:0;">👤 名前でログイン</h3>
       <p style="font-size:0.85rem; color:#ccc;">パスワード不要！名前を入れると、自分のティア表管理やクイズの記録が保存されます。</p>
       <div class="controls">
@@ -230,7 +259,7 @@
     </div>
   </div>
 
-  <!-- クイズランキング閲覧モーダル（ホーム画面から表示） -->
+  <!-- クイズランキング閲覧モーダル -->
   <div id="ranking-modal" class="modal-overlay">
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
@@ -238,6 +267,17 @@
         <button class="secondary" id="close-ranking-btn" style="padding:4px 8px;">閉じる</button>
       </div>
       <div id="ranking-modal-body" style="margin-top:10px;">読み込み中...</div>
+    </div>
+  </div>
+
+  <!-- プレイヤーマイページモーダル -->
+  <div id="mypage-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h3 style="margin:0; font-size:1.1rem;" id="mypage-title">👤 マイページ</h3>
+        <button class="secondary" id="close-mypage-btn" style="padding:4px 8px;">閉じる</button>
+      </div>
+      <div id="mypage-body" style="margin-top:8px;">読み込み中...</div>
     </div>
   </div>
 
@@ -262,7 +302,7 @@
   <!-- ==================== ホーム画面 ==================== -->
   <div id="home-view">
     <div class="panel" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-      <div>お題ごとにみんなのクイズに挑戦しよう！（閲覧はクイズ後に解放されます）</div>
+      <div>お題ごとにみんなのクイズに挑戦しよう！名前をクリックするとマイページが見られます。</div>
       <div class="controls">
         <button id="go-create-btn">＋ 新しいお題・ティア表を作る</button>
       </div>
@@ -270,13 +310,23 @@
 
     <div class="tabs">
       <button class="tab-btn active" id="tab-all">🌐 みんなの投稿</button>
+      <button class="tab-btn" id="tab-players">👥 プレイヤー総合</button>
       <button class="tab-btn" id="tab-mine">👤 自分の投稿・記録</button>
     </div>
 
     <div id="drive-list" class="drive-grid">読み込み中...</div>
 
+    <!-- プレイヤー総合ランキングタブ -->
+    <div id="players-section" class="panel" style="display:none;">
+      <div style="font-weight:bold; margin-bottom:6px;">👥 全プレイヤー総合スコアランキング（名前クリックでマイページ）</div>
+      <div style="font-size:0.78rem; color:#aaa; margin-bottom:8px;">※合計スコアは、各クイズのベストスコアの合計です。</div>
+      <div id="players-ranking-list">読み込み中...</div>
+    </div>
+
+    <!-- 自分の戦績タブ用 -->
     <div id="my-records-section" class="panel" style="display:none; margin-top:16px;">
       <div style="font-weight:bold; margin-bottom:6px;">🎯 あなたのクイズ戦績</div>
+      <div id="my-scores-summary"></div>
       <div id="my-scores-list">読み込み中...</div>
     </div>
   </div>
@@ -363,6 +413,7 @@
     let unlockedTierIds = new Set(JSON.parse(localStorage.getItem('unlocked_tier_ids') || '[]'));
     let allCharacters = [];
     let allTierLists = [];
+    let allScores = [];
     let currentTab = 'all';
     let currentQuizItem = null;
     let quizAnswerData = null;
@@ -385,6 +436,22 @@
     function unlockTier(id) {
       unlockedTierIds.add(id);
       localStorage.setItem('unlocked_tier_ids', JSON.stringify([...unlockedTierIds]));
+    }
+
+    // プレイヤーごとのスコア集計（各クイズのベストスコアを合計）
+    function calcPlayerStats(playerName) {
+      const playerScores = allScores.filter(s => s.player_name === playerName);
+      const bestByQuiz = new Map();
+      playerScores.forEach(s => {
+        const prev = bestByQuiz.get(s.tier_list_id);
+        if (!prev || s.score > prev.score || (s.score === prev.score && s.attempts < prev.attempts)) {
+          bestByQuiz.set(s.tier_list_id, s);
+        }
+      });
+      const bestList = Array.from(bestByQuiz.values());
+      const totalScore = bestList.reduce((sum, r) => sum + (r.score || 0), 0);
+      const createdRankings = allTierLists.filter(t => !isTemplateOnly(t) && t.author === playerName);
+      return { totalScore, bestList, allHistory: playerScores, createdRankings };
     }
 
     // ============================================================
@@ -418,7 +485,7 @@
       document.getElementById('login-modal').style.display = 'none';
       updateUserUI();
       await syncUnlockedFromScores();
-      renderDriveList();
+      renderCurrentHomeTab();
     });
 
     async function syncUnlockedFromScores() {
@@ -428,7 +495,93 @@
     }
 
     // ============================================================
-    // ホーム画面からクイズランキングを表示するモーダル
+    // プレイヤーマイページモーダル
+    // ============================================================
+    async function openPlayerMyPage(playerName) {
+      document.getElementById('mypage-title').textContent = `👤 ${playerName} のマイページ`;
+      const body = document.getElementById('mypage-body');
+      body.textContent = '読み込み中...';
+      document.getElementById('mypage-modal').style.display = 'flex';
+
+      // 最新データを反映
+      const [scoresRes, tiersRes] = await Promise.all([
+        sb.from('quiz_scores').select('*').order('created_at', { ascending: false }).limit(500),
+        sb.from('tier_lists').select('*').order('created_at', { ascending: false }).limit(200)
+      ]);
+      if (scoresRes.data) allScores = scoresRes.data;
+      if (tiersRes.data) allTierLists = tiersRes.data;
+
+      const stats = calcPlayerStats(playerName);
+      const itemMap = Object.fromEntries(allTierLists.map(t => [t.id, t]));
+
+      let html = `
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-label">合計スコア</div>
+            <div class="stat-value">${stats.totalScore} pt</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">クリア済みクイズ</div>
+            <div class="stat-value">${stats.bestList.length} 問</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">作成したティア表</div>
+            <div class="stat-value">${stats.createdRankings.length} 件</div>
+          </div>
+        </div>
+      `;
+
+      html += `<div style="font-weight:bold; font-size:0.95rem; margin-top:6px;">🎯 各クイズのベストスコア</div>`;
+      if (stats.bestList.length === 0) {
+        html += `<div style="font-size:0.85rem; color:#aaa; margin:6px 0 12px;">まだクイズのクリア記録がありません。</div>`;
+      } else {
+        html += '<table><tr><th>お題（作成者）</th><th>ベスト</th><th>試行</th></tr>';
+        stats.bestList
+          .sort((a, b) => b.score - a.score)
+          .forEach(r => {
+            const t = itemMap[r.tier_list_id];
+            const label = t ? `${t.title}（${t.author}）` : '削除されたクイズ';
+            html += `<tr><td>${label}</td><td><strong>${r.score} pt</strong></td><td>${r.attempts}回</td></tr>`;
+          });
+        html += '</table>';
+      }
+
+      html += `<div style="font-weight:bold; font-size:0.95rem; margin-top:16px;">📝 作成したティア表</div>`;
+      if (stats.createdRankings.length === 0) {
+        html += `<div style="font-size:0.85rem; color:#aaa; margin-top:6px;">まだ作成したティア表はありません。</div>`;
+      } else {
+        html += `<div id="mypage-created-list" style="display:flex; flex-direction:column; gap:6px; margin-top:8px;"></div>`;
+      }
+
+      body.innerHTML = html;
+
+      const createdContainer = document.getElementById('mypage-created-list');
+      if (createdContainer) {
+        stats.createdRankings.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'author-row';
+          row.innerHTML = `
+            <span style="font-size:0.85rem; font-weight:bold;">${item.title}</span>
+            <div class="author-btns">
+              <button class="quiz-btn">🎯 クイズに挑戦</button>
+            </div>
+          `;
+          row.querySelector('.quiz-btn').addEventListener('click', () => {
+            document.getElementById('mypage-modal').style.display = 'none';
+            history.replaceState(null, '', `?quiz=${item.id}`);
+            openEditorMode('quiz', item);
+          });
+          createdContainer.appendChild(row);
+        });
+      }
+    }
+
+    document.getElementById('close-mypage-btn').addEventListener('click', () => {
+      document.getElementById('mypage-modal').style.display = 'none';
+    });
+
+    // ============================================================
+    // クイズランキングモーダル
     // ============================================================
     async function openRankingModal(item) {
       document.getElementById('ranking-modal-title').textContent = `🏆 ${item.title}（${item.author}）のランキング`;
@@ -444,20 +597,25 @@
         .order('attempts', { ascending: true })
         .limit(30);
 
-      if (error) {
-        body.textContent = '読み込みエラー: ' + error.message;
-        return;
-      }
+      if (error) { body.textContent = '読み込みエラー: ' + error.message; return; }
       if (!data || data.length === 0) {
         body.textContent = 'まだクリア記録がありません。クイズに挑戦して1位を狙おう！';
         return;
       }
-      let html = '<table><tr><th>順位</th><th>プレイヤー</th><th>ポイント</th><th>試行回数</th></tr>';
+
+      const table = document.createElement('table');
+      table.innerHTML = '<tr><th>順位</th><th>プレイヤー</th><th>ポイント</th><th>試行回数</th></tr>';
       data.forEach((row, i) => {
-        html += `<tr><td>${i + 1}位</td><td>${row.player_name}</td><td>${row.score} pt</td><td>${row.attempts}回</td></tr>`;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${i + 1}位</td><td><span class="player-link">${row.player_name}</span></td><td>${row.score} pt</td><td>${row.attempts}回</td>`;
+        tr.querySelector('.player-link').addEventListener('click', () => {
+          document.getElementById('ranking-modal').style.display = 'none';
+          openPlayerMyPage(row.player_name);
+        });
+        table.appendChild(tr);
       });
-      html += '</table>';
-      body.innerHTML = html;
+      body.innerHTML = '';
+      body.appendChild(table);
     }
 
     document.getElementById('close-ranking-btn').addEventListener('click', () => {
@@ -465,7 +623,7 @@
     });
 
     // ============================================================
-    // 過去キャラから追加（任意再利用）
+    // 過去キャラから追加
     // ============================================================
     document.getElementById('open-picker-btn').addEventListener('click', () => {
       const grid = document.getElementById('picker-grid');
@@ -476,11 +634,9 @@
         const item = document.createElement('div');
         item.className = 'picker-item';
         item.title = c.name;
-        if (hasImage(c)) {
-          item.innerHTML = `<img src="${c.image_url}" alt="${c.name}"><div class="char-name">${c.name}</div>`;
-        } else {
-          item.innerHTML = `<div class="text-only-card">${c.name}</div>`;
-        }
+        item.innerHTML = hasImage(c)
+          ? `<img src="${c.image_url}" alt="${c.name}"><div class="char-name">${c.name}</div>`
+          : `<div class="text-only-card">${c.name}</div>`;
         item.addEventListener('click', () => {
           document.getElementById('pool').appendChild(createCharCard(c));
           SE.drop();
@@ -692,21 +848,21 @@
     document.getElementById('go-create-btn').addEventListener('click', () => openEditorMode('create'));
 
     // ============================================================
-    // ホーム画面
+    // ホーム画面（投稿一覧・お題削除・プレイヤー総合・自分の記録）
     // ============================================================
     async function loadDriveLists() {
-      const { data, error } = await sb
-        .from('tier_lists')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(100);
+      const [tiersRes, scoresRes] = await Promise.all([
+        sb.from('tier_lists').select('*').order('created_at', { ascending: false }).limit(200),
+        sb.from('quiz_scores').select('*').order('created_at', { ascending: false }).limit(500)
+      ]);
 
-      if (error) {
-        document.getElementById('drive-list').textContent = '読み込みエラー: ' + error.message;
+      if (tiersRes.error) {
+        document.getElementById('drive-list').textContent = '読み込みエラー: ' + tiersRes.error.message;
         return;
       }
-      allTierLists = data || [];
-      renderDriveList();
+      allTierLists = tiersRes.data || [];
+      allScores = scoresRes.data || [];
+      renderCurrentHomeTab();
     }
 
     async function deleteTierList(id, title, authorLabel) {
@@ -715,6 +871,66 @@
       if (error) { alert('削除エラー: ' + error.message); return; }
       SE.miss();
       await loadDriveLists();
+    }
+
+    async function deleteEntireTopic(title, count) {
+      if (!confirm(`お題「${title}」と、その中の投稿（${count}件）をすべて削除しますか？\n（この操作は元に戻せません）`)) return;
+      const { error } = await sb.from('tier_lists').delete().eq('title', title);
+      if (error) { alert('お題削除エラー: ' + error.message); return; }
+      SE.miss();
+      await loadDriveLists();
+    }
+
+    function renderCurrentHomeTab() {
+      const driveEl = document.getElementById('drive-list');
+      const playersSec = document.getElementById('players-section');
+      const mySec = document.getElementById('my-records-section');
+
+      if (currentTab === 'players') {
+        driveEl.style.display = 'none';
+        mySec.style.display = 'none';
+        playersSec.style.display = 'block';
+        renderPlayersRanking();
+      } else {
+        playersSec.style.display = 'none';
+        driveEl.style.display = 'grid';
+        renderDriveList();
+      }
+    }
+
+    function renderPlayersRanking() {
+      const box = document.getElementById('players-ranking-list');
+      // スコア記録または投稿がある全プレイヤーを集める
+      const playerSet = new Set();
+      allScores.forEach(s => { if (s.player_name) playerSet.add(s.player_name); });
+      allTierLists.forEach(t => { if (t.author) playerSet.add(t.author); });
+
+      if (playerSet.size === 0) {
+        box.textContent = 'まだプレイヤーがいません。';
+        return;
+      }
+
+      const rows = [...playerSet].map(name => {
+        const st = calcPlayerStats(name);
+        return { name, totalScore: st.totalScore, clearedCount: st.bestList.length, createdCount: st.createdRankings.length };
+      }).sort((a, b) => b.totalScore - a.totalScore || b.clearedCount - a.clearedCount);
+
+      const table = document.createElement('table');
+      table.innerHTML = '<tr><th>順位</th><th>プレイヤー</th><th>合計スコア</th><th>クリア数</th><th>作成数</th></tr>';
+      rows.forEach((r, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${i + 1}位</td>
+          <td><span class="player-link">👤 ${r.name}</span></td>
+          <td><strong>${r.totalScore} pt</strong></td>
+          <td>${r.clearedCount} 問</td>
+          <td>${r.createdCount} 件</td>
+        `;
+        tr.querySelector('.player-link').addEventListener('click', () => openPlayerMyPage(r.name));
+        table.appendChild(tr);
+      });
+      box.innerHTML = '';
+      box.appendChild(table);
     }
 
     function renderDriveList() {
@@ -726,7 +942,7 @@
       if (currentTab === 'mine') {
         mySec.style.display = 'block';
         list = allTierLists.filter(t => t.author === currentUser);
-        loadMyScores();
+        renderMyScores();
       } else {
         mySec.style.display = 'none';
       }
@@ -756,6 +972,10 @@
           return `<div class="thumb-text" title="${c.name}">${c.name}</div>`;
         }).join('');
 
+        // お題ごとの削除権限：管理者、またはそのお題内の全投稿が自分のものの場合
+        const allItemsInTopic = allTierLists.filter(t => t.title === title);
+        const canDeleteTopic = isAdmin() || (currentUser && allItemsInTopic.every(i => i.author === currentUser));
+
         const card = document.createElement('div');
         card.className = 'drive-card';
         card.innerHTML = `
@@ -764,7 +984,10 @@
               <div class="drive-title">${title}</div>
               <div class="drive-meta">${rankings.length}人が作成 ・ ${allIds.length}体</div>
             </div>
-            <button class="template-btn btn-tpl" style="font-size:0.75rem; padding:6px 8px;">📝 自分も作る</button>
+            <div class="drive-header-btns">
+              <button class="template-btn btn-tpl" style="font-size:0.75rem; padding:6px 8px;">📝 自分も作る</button>
+              ${canDeleteTopic ? `<button class="danger btn-del-topic" style="font-size:0.75rem; padding:6px 7px;" title="このお題をまるごと削除">🗑</button>` : ''}
+            </div>
           </div>
           <div class="thumb-row">
             ${thumbHtml}
@@ -779,20 +1002,23 @@
           openEditorMode('template', repForTemplate);
         });
 
+        const delTopicBtn = card.querySelector('.btn-del-topic');
+        if (delTopicBtn) {
+          delTopicBtn.addEventListener('click', () => deleteEntireTopic(title, allItemsInTopic.length));
+        }
+
         const authorListEl = card.querySelector('.author-list');
 
         if (rankings.length === 0) {
           const tpl = templates[0];
-          const canDelTpl = tpl && (isAdmin() || tpl.author === currentUser);
           const emptyRow = document.createElement('div');
           emptyRow.className = 'author-row';
           emptyRow.innerHTML = `
-            <span class="empty-note">📦 お題のみ（提案: ${tpl?.author || '不明'}）— まだ回答なし</span>
-            ${canDelTpl ? `<button class="danger btn-del-tpl" style="font-size:0.75rem; padding:4px 7px;" title="このお題を削除">🗑</button>` : ''}
+            <span class="empty-note">📦 お題のみ（提案: <span class="player-link">${tpl?.author || '不明'}</span>）— まだ回答なし</span>
           `;
-          const delTplBtn = emptyRow.querySelector('.btn-del-tpl');
-          if (delTplBtn) {
-            delTplBtn.addEventListener('click', () => deleteTierList(tpl.id, title, 'お題テンプレート'));
+          const tplLink = emptyRow.querySelector('.player-link');
+          if (tplLink && tpl?.author) {
+            tplLink.addEventListener('click', () => openPlayerMyPage(tpl.author));
           }
           authorListEl.appendChild(emptyRow);
         } else {
@@ -804,7 +1030,7 @@
             const row = document.createElement('div');
             row.className = 'author-row';
             row.innerHTML = `
-              <span class="author-name">👤 ${item.author}</span>
+              <span class="author-name"><span class="player-link">👤 ${item.author}</span></span>
               <div class="author-btns">
                 <button class="quiz-btn btn-quiz">🎯 クイズ</button>
                 <button class="rank-btn btn-rank" title="このクイズのランキングを見る">🏆</button>
@@ -813,14 +1039,14 @@
               </div>
             `;
 
+            row.querySelector('.player-link').addEventListener('click', () => openPlayerMyPage(item.author));
+
             row.querySelector('.btn-quiz').addEventListener('click', () => {
               history.replaceState(null, '', `?quiz=${item.id}`);
               openEditorMode('quiz', item);
             });
 
-            row.querySelector('.btn-rank').addEventListener('click', () => {
-              openRankingModal(item);
-            });
+            row.querySelector('.btn-rank').addEventListener('click', () => openRankingModal(item));
 
             const viewBtn = row.querySelector('.btn-view');
             if (viewBtn) {
@@ -843,46 +1069,60 @@
       });
     }
 
-    async function loadMyScores() {
+    function renderMyScores() {
+      const summary = document.getElementById('my-scores-summary');
       const box = document.getElementById('my-scores-list');
-      if (!currentUser) { box.textContent = '名前でログインすると戦績が表示されます。'; return; }
-      const { data, error } = await sb
-        .from('quiz_scores')
-        .select('*')
-        .eq('player_name', currentUser)
-        .order('created_at', { ascending: false })
-        .limit(20);
+      if (!currentUser) {
+        summary.innerHTML = '';
+        box.textContent = '名前でログインすると戦績が表示されます。';
+        return;
+      }
 
-      if (error || !data || data.length === 0) {
+      const stats = calcPlayerStats(currentUser);
+      summary.innerHTML = `
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-label">あなたの合計スコア</div>
+            <div class="stat-value">${stats.totalScore} pt</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">クリア済みクイズ</div>
+            <div class="stat-value">${stats.bestList.length} 問</div>
+          </div>
+        </div>
+      `;
+
+      if (stats.bestList.length === 0) {
         box.textContent = 'まだクイズのクリア記録がありません。';
         return;
       }
       const itemMap = Object.fromEntries(allTierLists.map(t => [t.id, t]));
-      let html = '<table><tr><th>お題（作成者）</th><th>ポイント</th><th>試行回数</th></tr>';
-      data.forEach(r => {
-        const t = itemMap[r.tier_list_id];
-        const label = t ? `${t.title}（${t.author}）` : 'クイズ';
-        html += `<tr><td>${label}</td><td>${r.score} pt</td><td>${r.attempts}回</td></tr>`;
-      });
+      let html = '<table><tr><th>お題（作成者）</th><th>ベストスコア</th><th>試行回数</th></tr>';
+      stats.bestList
+        .sort((a, b) => b.score - a.score)
+        .forEach(r => {
+          const t = itemMap[r.tier_list_id];
+          const label = t ? `${t.title}（${t.author}）` : 'クイズ';
+          html += `<tr><td>${label}</td><td><strong>${r.score} pt</strong></td><td>${r.attempts}回</td></tr>`;
+        });
       html += '</table>';
       box.innerHTML = html;
     }
 
-    document.getElementById('tab-all').addEventListener('click', () => {
-      currentTab = 'all';
-      document.getElementById('tab-all').classList.add('active');
-      document.getElementById('tab-mine').classList.remove('active');
-      renderDriveList();
-    });
-    document.getElementById('tab-mine').addEventListener('click', () => {
-      currentTab = 'mine';
-      document.getElementById('tab-mine').classList.add('active');
-      document.getElementById('tab-all').classList.remove('active');
-      renderDriveList();
-    });
+    function setActiveTab(tab) {
+      currentTab = tab;
+      document.getElementById('tab-all').classList.toggle('active', tab === 'all');
+      document.getElementById('tab-players').classList.toggle('active', tab === 'players');
+      document.getElementById('tab-mine').classList.toggle('active', tab === 'mine');
+      renderCurrentHomeTab();
+    }
+
+    document.getElementById('tab-all').addEventListener('click', () => setActiveTab('all'));
+    document.getElementById('tab-players').addEventListener('click', () => setActiveTab('players'));
+    document.getElementById('tab-mine').addEventListener('click', () => setActiveTab('mine'));
 
     // ============================================================
-    // ティア表ボード・キャラ登録（画像なし文字のみ対応）・保存
+    // ティア表ボード・キャラ登録・保存
     // ============================================================
     function buildBoard() {
       const board = document.getElementById('tier-board');
@@ -1074,12 +1314,16 @@
         board.textContent = 'まだ記録がありません。一番乗りでクリアしよう！';
         return;
       }
-      let html = '<table><tr><th>順位</th><th>プレイヤー</th><th>ポイント</th><th>試行回数</th></tr>';
+      const table = document.createElement('table');
+      table.innerHTML = '<tr><th>順位</th><th>プレイヤー</th><th>ポイント</th><th>試行回数</th></tr>';
       data.forEach((row, i) => {
-        html += `<tr><td>${i + 1}位</td><td>${row.player_name}</td><td>${row.score} pt</td><td>${row.attempts}回</td></tr>`;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${i + 1}位</td><td><span class="player-link">${row.player_name}</span></td><td>${row.score} pt</td><td>${row.attempts}回</td></tr>`;
+        tr.querySelector('.player-link').addEventListener('click', () => openPlayerMyPage(row.player_name));
+        table.appendChild(tr);
       });
-      html += '</table>';
-      board.innerHTML = html;
+      board.innerHTML = '';
+      board.appendChild(table);
     }
 
     document.getElementById('check-quiz-btn').addEventListener('click', async () => {
