@@ -32,6 +32,12 @@
       padding-bottom: 10px;
       border-bottom: 1px solid #333;
     }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
     h1 {
       font-size: 1.3rem;
       margin: 0;
@@ -106,8 +112,20 @@
       justify-content: space-between;
       gap: 10px;
     }
+    .drive-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
     .drive-title { font-weight: bold; font-size: 1rem; word-break: break-word; }
-    .drive-meta { font-size: 0.8rem; color: #aaa; }
+    .drive-meta { font-size: 0.8rem; color: #aaa; margin-top: 2px; }
+    .btn-del {
+      background: #c1121f;
+      font-size: 0.72rem;
+      padding: 4px 7px;
+      flex-shrink: 0;
+    }
     .thumb-row { display: flex; gap: 4px; flex-wrap: wrap; }
     .thumb-row img {
       width: 40px; height: 40px; object-fit: cover; border-radius: 4px; border: 1px solid #444;
@@ -181,14 +199,14 @@
 </head>
 <body>
 
-  <!-- ゲーム（クイズバトル）専用BGM -->
+  <!-- 自作BGM（ホームでもゲームでも再生可能） -->
   <audio id="bgm-audio" src="./bgm.wav" loop preload="auto"></audio>
 
   <!-- 名前ログインモーダル -->
   <div id="login-modal">
     <div class="modal-box">
       <h3 style="margin-top:0;">👤 名前でログイン</h3>
-      <p style="font-size:0.85rem; color:#ccc;">パスワード不要！あなたの名前を入れると、作ったティア表やクイズの記録が保存されます。</p>
+      <p style="font-size:0.85rem; color:#ccc;">パスワード不要！あなたの名前を入れると、作ったティア表の管理やクイズの記録が保存されます。</p>
       <div class="controls">
         <input type="text" id="login-name-input" placeholder="名前を入力（例：たろう）" style="flex:1;" />
         <button id="login-submit-btn">決定</button>
@@ -197,15 +215,17 @@
   </div>
 
   <header>
-    <h1 id="home-logo" title="ホームに戻る">
-      🏆 ティア表ドライブ
-      <span id="mode-badge" class="badge" style="display:none;"></span>
-    </h1>
+    <div class="header-left">
+      <button id="header-home-btn" class="secondary">🏠 ホーム</button>
+      <h1 id="home-logo" title="ホームに戻る">
+        🏆 ティア表ドライブ
+        <span id="mode-badge" class="badge" style="display:none;"></span>
+      </h1>
+    </div>
     <div class="header-right">
       <span id="user-display" class="user-chip" title="クリックで名前を変更">👤 未ログイン</span>
       <button id="se-toggle" class="toggle-on">SE: ON</button>
-      <!-- BGMコントロールはクイズ画面でのみ表示 -->
-      <span id="bgm-controls" style="display:none; align-items:center; gap:6px;">
+      <span id="bgm-controls" style="display:inline-flex; align-items:center; gap:6px;">
         <button id="bgm-toggle" class="secondary">BGM: OFF</button>
         <input type="range" id="bgm-volume" min="0" max="1" step="0.05" value="0.4" style="width:65px; vertical-align:middle;">
       </span>
@@ -234,10 +254,6 @@
 
   <!-- ==================== ティア表 作成・閲覧・クイズ画面 ==================== -->
   <div id="editor-view" style="display:none;">
-    <div style="margin-bottom:10px;">
-      <button class="secondary" id="back-home-btn">← ホーム（一覧）に戻る</button>
-    </div>
-
     <!-- キャラ登録パネル -->
     <div class="panel" id="upload-panel">
       <div style="font-size:0.85rem; margin-bottom:6px; color:#ccc;">
@@ -270,7 +286,7 @@
       <div class="controls">
         <input type="text" id="tier-title" placeholder="お題（例：可愛さランキング）" />
         <input type="text" id="tier-author" placeholder="作成者名" />
-        <button id="save-btn">保存してホームに公開する</button>
+        <button id="save-btn">保存してホームに公開（同名は上書き）</button>
         <button class="secondary" id="reset-btn">配置を戻す</button>
       </div>
       <div class="share-box" id="share-box"></div>
@@ -341,16 +357,15 @@
       localStorage.setItem('tier_user_name', currentUser);
       document.getElementById('login-modal').style.display = 'none';
       updateUserUI();
-      if (currentTab === 'mine') renderDriveList();
+      renderDriveList();
     });
 
     // ============================================================
-    // サウンド（BGMはクイズの時のみ）
+    // サウンド（ホームでもゲームでもBGM再生可能）
     // ============================================================
     let audioCtx = null;
     let seEnabled = true;
     const bgmAudio = document.getElementById('bgm-audio');
-    const bgmControls = document.getElementById('bgm-controls');
     const bgmToggle = document.getElementById('bgm-toggle');
     const bgmVolume = document.getElementById('bgm-volume');
     bgmAudio.volume = parseFloat(bgmVolume.value);
@@ -384,28 +399,6 @@
         [523, 659, 784, 1046].forEach((f, i) => playTone(f, 0.25, 'triangle', 0.09, i * 0.1));
       }
     };
-
-    async function startGameBGM() {
-      bgmControls.style.display = 'inline-flex';
-      try {
-        bgmAudio.currentTime = 0;
-        await bgmAudio.play();
-        bgmToggle.textContent = 'BGM: ON';
-        bgmToggle.className = 'toggle-on';
-      } catch (e) {
-        // URL直リンク時はブラウザ制限で自動再生できないためOFF待機
-        bgmToggle.textContent = 'BGM: OFF';
-        bgmToggle.className = 'secondary';
-      }
-    }
-
-    function stopGameBGM() {
-      bgmAudio.pause();
-      bgmAudio.currentTime = 0;
-      bgmControls.style.display = 'none';
-      bgmToggle.textContent = 'BGM: OFF';
-      bgmToggle.className = 'secondary';
-    }
 
     bgmToggle.addEventListener('click', async () => {
       if (bgmAudio.paused) {
@@ -467,7 +460,6 @@
     // 画面切り替え（ホーム / 作成 / 閲覧 / テンプレート / クイズ）
     // ============================================================
     function showHome() {
-      stopGameBGM();
       history.replaceState(null, '', location.pathname);
       document.getElementById('home-view').style.display = 'block';
       document.getElementById('editor-view').style.display = 'none';
@@ -476,7 +468,6 @@
     }
 
     function openEditorMode(mode, tierData = null) {
-      stopGameBGM();
       document.getElementById('home-view').style.display = 'none';
       document.getElementById('editor-view').style.display = 'block';
       document.getElementById('share-box').style.display = 'none';
@@ -508,7 +499,7 @@
         document.getElementById('tier-author').value = currentUser;
       } else if (mode === 'view' && tierData) {
         badge.style.display = 'inline-block';
-        badge.textContent = '閲覧モード';
+        badge.textContent = '閲覧・編集モード';
         badge.className = 'badge';
         uploadPanel.style.display = 'none';
         savePanel.style.display = 'block';
@@ -554,16 +545,15 @@
           if (!targetIds.has(card.dataset.id)) card.remove();
         });
         loadScoreboard();
-        startGameBGM(); // ゲームの時だけBGM開始
       }
     }
 
     document.getElementById('home-logo').addEventListener('click', showHome);
-    document.getElementById('back-home-btn').addEventListener('click', showHome);
+    document.getElementById('header-home-btn').addEventListener('click', showHome);
     document.getElementById('go-create-btn').addEventListener('click', () => openEditorMode('create'));
 
     // ============================================================
-    // ホーム画面（みんなのドライブ一覧 & 自分の記録）
+    // ホーム画面（みんなのドライブ一覧 & 削除 & 自分の記録）
     // ============================================================
     async function loadDriveLists() {
       const { data, error } = await sb
@@ -578,6 +568,17 @@
       }
       allTierLists = data || [];
       renderDriveList();
+    }
+
+    async function deleteTierList(id, title) {
+      if (!confirm(`「${title}」を削除しますか？\n（この操作は元に戻せません）`)) return;
+      const { error } = await sb.from('tier_lists').delete().eq('id', id);
+      if (error) {
+        alert('削除エラー: ' + error.message);
+        return;
+      }
+      SE.miss();
+      await loadDriveLists();
     }
 
     async function renderDriveList() {
@@ -604,13 +605,17 @@
         const ids = Object.values(item.data || {}).flat();
         const thumbs = ids.slice(0, 5).map(id => charMap[id]?.image_url).filter(Boolean);
         const dateStr = new Date(item.created_at).toLocaleDateString('ja-JP');
+        const canDelete = currentUser && item.author === currentUser;
 
         const card = document.createElement('div');
         card.className = 'drive-card';
         card.innerHTML = `
-          <div>
-            <div class="drive-title">${item.title}</div>
-            <div class="drive-meta">作成者: <strong>${item.author}</strong> ・ ${ids.length}体 ・ ${dateStr}</div>
+          <div class="drive-header">
+            <div>
+              <div class="drive-title">${item.title}</div>
+              <div class="drive-meta">作成者: <strong>${item.author}</strong> ・ ${ids.length}体 ・ ${dateStr}</div>
+            </div>
+            ${canDelete ? `<button class="btn-del" title="このティア表を削除">🗑 削除</button>` : ''}
           </div>
           <div class="thumb-row">
             ${thumbs.map(src => `<img src="${src}" alt="">`).join('')}
@@ -622,6 +627,12 @@
             <button class="quiz-btn btn-quiz">🎯 クイズ</button>
           </div>
         `;
+
+        const delBtn = card.querySelector('.btn-del');
+        if (delBtn) {
+          delBtn.addEventListener('click', () => deleteTierList(item.id, item.title));
+        }
+
         card.querySelector('.btn-view').addEventListener('click', () => {
           history.replaceState(null, '', `?tier=${item.id}`);
           openEditorMode('view', item);
@@ -678,7 +689,7 @@
     });
 
     // ============================================================
-    // ティア表ボード・キャラ登録・保存
+    // ティア表ボード・キャラ登録・保存（同名＆同作成者は上書き）
     // ============================================================
     function buildBoard() {
       const board = document.getElementById('tier-board');
@@ -771,18 +782,49 @@
       const author = document.getElementById('tier-author').value.trim() || currentUser || '名無し';
       const data = getCurrentPlacement();
 
-      const { data: inserted, error } = await sb.from('tier_lists').insert([{ title, author, data }]).select().single();
-      if (error) { alert('保存エラー: ' + error.message); return; }
+      // 同じ作成者＆同じお題があるか確認
+      const { data: existing } = await sb
+        .from('tier_lists')
+        .select('id')
+        .eq('title', title)
+        .eq('author', author)
+        .maybeSingle();
+
+      let savedItem, saveError, isOverwrite = false;
+
+      if (existing) {
+        // 既存データを上書き更新
+        isOverwrite = true;
+        const res = await sb
+          .from('tier_lists')
+          .update({ data, created_at: new Date().toISOString() })
+          .eq('id', existing.id)
+          .select()
+          .single();
+        savedItem = res.data;
+        saveError = res.error;
+      } else {
+        // 新規作成
+        const res = await sb
+          .from('tier_lists')
+          .insert([{ title, author, data }])
+          .select()
+          .single();
+        savedItem = res.data;
+        saveError = res.error;
+      }
+
+      if (saveError) { alert('保存エラー: ' + saveError.message); return; }
 
       const base = location.origin + location.pathname;
       const box = document.getElementById('share-box');
       box.style.display = 'block';
       SE.hit();
       box.innerHTML = `
-        ホーム画面に公開しました！共有URL：<br>
-        ・👀 結果を見る: <a href="${base}?tier=${inserted.id}">${base}?tier=${inserted.id}</a><br>
-        ・📝 同じお題で作る: <a href="${base}?template=${inserted.id}">${base}?template=${inserted.id}</a><br>
-        ・🎯 クイズバトル: <a href="${base}?quiz=${inserted.id}">${base}?quiz=${inserted.id}</a>
+        <strong>${isOverwrite ? '既存のランキングを上書き更新しました！' : 'ホーム画面に公開しました！'}</strong> 共有URL：<br>
+        ・👀 結果を見る: <a href="${base}?tier=${savedItem.id}">${base}?tier=${savedItem.id}</a><br>
+        ・📝 同じお題で作る: <a href="${base}?template=${savedItem.id}">${base}?template=${savedItem.id}</a><br>
+        ・🎯 クイズバトル: <a href="${base}?quiz=${savedItem.id}">${base}?quiz=${savedItem.id}</a>
       `;
     });
 
@@ -832,73 +874,4 @@
       });
 
       attempts++;
-      document.getElementById('attempt-status').textContent = `試行回数: ${attempts}回`;
-      const res = document.getElementById('quiz-result');
-      res.style.display = 'block';
-
-      const log = document.getElementById('history-log');
-      log.innerHTML = `<div>#${attempts}回目：<strong>${hits} / ${total} HIT</strong></div>` + log.innerHTML;
-
-      if (hits === total && total > 0) {
-        isCleared = true;
-        SE.clear();
-        const player = document.getElementById('player-name').value.trim() || currentUser || '名無しの挑戦者';
-        const score = Math.max(10, Math.round(total * 100 / Math.max(1, attempts)));
-        await sb.from('quiz_scores').insert([{ tier_list_id: currentQuizId, player_name: player, attempts, score }]);
-        await loadScoreboard();
-        res.innerHTML = `🎉 <strong>完全一致クリア！ (${attempts}回 / 獲得 ${score} pt)</strong><br>ランキングに記録しました！`;
-      } else if (hits > 0) {
-        SE.hit();
-        res.innerHTML = `<strong>${hits} / ${total} HIT！</strong> どのキャラが合っているかは秘密です。入れ替えて再挑戦しよう！`;
-      } else {
-        SE.miss();
-        res.innerHTML = `<strong>0 / ${total} HIT...</strong> 全員ハズレ！大胆に入れ替えてみよう！`;
-      }
-    });
-
-    document.getElementById('reveal-btn').addEventListener('click', () => {
-      if (!quizAnswerData) return;
-      isCleared = true;
-      Object.entries(quizAnswerData).forEach(([tierKey, ids]) => {
-        const container = document.querySelector(`.tier-items[data-tier="${tierKey}"]`);
-        if (!container) return;
-        ids.forEach(id => {
-          const card = document.querySelector(`.char-card[data-id="${id}"]`);
-          if (card) container.appendChild(card);
-        });
-      });
-      const res = document.getElementById('quiz-result');
-      res.style.display = 'block';
-      res.innerHTML = '正解の配置を表示しました！';
-    });
-
-    // ============================================================
-    // 初期化
-    // ============================================================
-    (async () => {
-      updateUserUI();
-      if (!currentUser) openLoginModal();
-
-      const { data } = await sb.from('characters').select('*').order('created_at', { ascending: true });
-      allCharacters = data || [];
-
-      const params = new URLSearchParams(location.search);
-      const tierId = params.get('tier');
-      const templateId = params.get('template');
-      const quizId = params.get('quiz');
-      const targetId = tierId || templateId || quizId;
-
-      if (targetId) {
-        const { data: tierData } = await sb.from('tier_lists').select('*').eq('id', targetId).single();
-        if (tierData) {
-          if (tierId) openEditorMode('view', tierData);
-          else if (templateId) openEditorMode('template', tierData);
-          else if (quizId) openEditorMode('quiz', tierData);
-          return;
-        }
-      }
-      showHome();
-    })();
-  </script>
-</body>
-</html>
+      document.getElement
