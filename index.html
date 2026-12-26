@@ -11,9 +11,43 @@
       --bg: #1a1a1d;
       --panel: #27272c;
       --card: #1f1f24;
+      --sub-bg: #16161a;
+      --input-bg: #111111;
       --text: #f1f1f1;
-      --border: #000;
+      --muted: #aaaaaa;
+      --border: #000000;
+      --line: #3a3a42;
+      --link: #90e0ef;
     }
+
+    [data-theme="light"] {
+      --bg: #f3f4f6;
+      --panel: #ffffff;
+      --card: #ffffff;
+      --sub-bg: #f8f9fa;
+      --input-bg: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --line: #d1d5db;
+      --link: #0284c7;
+    }
+
+    @media (prefers-color-scheme: light) {
+      [data-theme="system"] {
+        --bg: #f3f4f6;
+        --panel: #ffffff;
+        --card: #ffffff;
+        --sub-bg: #f8f9fa;
+        --input-bg: #ffffff;
+        --text: #1f2937;
+        --muted: #6b7280;
+        --border: #d1d5db;
+        --line: #d1d5db;
+        --link: #0284c7;
+      }
+    }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -21,6 +55,7 @@
       font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
       background: var(--bg);
       color: var(--text);
+      transition: background 0.2s, color 0.2s;
     }
     header {
       display: flex;
@@ -30,38 +65,54 @@
       gap: 10px;
       margin-bottom: 14px;
       padding-bottom: 10px;
-      border-bottom: 1px solid #333;
+      border-bottom: 1px solid var(--line);
     }
     .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     h1 { font-size: 1.3rem; margin: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; }
-    .badge { font-size: 0.75rem; background: #ff006e; padding: 3px 8px; border-radius: 4px; }
+    .badge { font-size: 0.75rem; background: #ff006e; color: #fff; padding: 3px 8px; border-radius: 4px; }
     .badge.template { background: #8338ec; }
+    .scope-badge {
+      font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; font-weight: bold;
+      display: inline-block; margin-left: 6px; vertical-align: middle;
+    }
+    .scope-public { background: #0284c7; color: #fff; }
+    .scope-private { background: #7c3aed; color: #fff; }
+
     .header-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .user-chip {
-      background: #333; padding: 6px 10px; border-radius: 20px;
-      font-size: 0.85rem; cursor: pointer; border: 1px solid #555;
+    .chip {
+      background: var(--sub-bg); padding: 6px 10px; border-radius: 20px;
+      font-size: 0.85rem; cursor: pointer; border: 1px solid var(--line); color: var(--text);
     }
-    .user-chip.admin { background: #5a189a; border-color: #c77dff; }
-    .user-chip:hover { opacity: 0.9; }
-    .panel { background: var(--panel); padding: 12px; border-radius: 8px; margin-bottom: 14px; }
+    .chip.admin { background: #5a189a; border-color: #c77dff; color: #fff; }
+    .chip.comm { border-color: #8338ec; }
+    .chip:hover { opacity: 0.85; }
+
+    .panel {
+      background: var(--panel); padding: 12px; border-radius: 8px;
+      margin-bottom: 14px; border: 1px solid var(--line);
+    }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    input[type="text"], input[type="file"], button {
-      padding: 8px 10px; border-radius: 6px; border: 1px solid #444;
-      background: #111; color: #fff; font-size: 0.9rem;
+    input[type="text"], input[type="password"], input[type="file"], select, button {
+      padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line);
+      background: var(--input-bg); color: var(--text); font-size: 0.9rem;
     }
-    button { background: #3a86ff; border: none; cursor: pointer; font-weight: bold; }
+    button { background: #3a86ff; color: #fff; border: none; cursor: pointer; font-weight: bold; }
     button:hover { opacity: 0.9; }
-    button.secondary { background: #555; }
+    button.secondary { background: #6b7280; color: #fff; }
     button.quiz-btn { background: #ff006e; }
     button.template-btn { background: #8338ec; }
     button.rank-btn { background: #f59e0b; color: #111; }
     button.danger { background: #c1121f; }
     button.toggle-on { background: #06d6a0; color: #111; }
 
-    /* ホーム画面（お題ごとのグループカード） */
-    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-    .tab-btn { background: #333; color: #ccc; }
-    .tab-btn.active { background: #3a86ff; color: #fff; }
+    /* ホーム画面 */
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+    .tab-btn { background: var(--sub-bg); color: var(--muted); border: 1px solid var(--line); }
+    .tab-btn.active { background: #3a86ff; color: #fff; border-color: #3a86ff; }
+    .filter-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .filter-btn { font-size: 0.8rem; padding: 5px 10px; background: var(--sub-bg); color: var(--muted); border: 1px solid var(--line); }
+    .filter-btn.active { background: #8338ec; color: #fff; border-color: #8338ec; }
+
     .drive-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -69,99 +120,79 @@
     }
     .drive-card {
       background: var(--card);
-      border: 1px solid #3a3a42;
+      border: 1px solid var(--line);
       border-radius: 8px;
       padding: 12px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
-    .drive-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-    }
-    .drive-header-btns {
-      display: flex;
-      gap: 4px;
-      flex-shrink: 0;
-    }
+    .drive-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .drive-header-btns { display: flex; gap: 4px; flex-shrink: 0; }
     .drive-title { font-weight: bold; font-size: 1.05rem; word-break: break-word; }
-    .drive-meta { font-size: 0.8rem; color: #aaa; margin-top: 2px; }
+    .drive-meta { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
     .thumb-row { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
     .thumb-row img {
-      width: 38px; height: 38px; object-fit: cover; border-radius: 4px; border: 1px solid #444;
+      width: 38px; height: 38px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line);
     }
     .thumb-text {
-      width: 38px; height: 38px; border-radius: 4px; border: 1px solid #555;
+      width: 38px; height: 38px; border-radius: 4px; border: 1px solid var(--line);
       background: linear-gradient(135deg, #2b2d42, #3a3f5c);
       color: #fff; font-size: 9px; font-weight: bold;
       display: flex; align-items: center; justify-content: center;
       text-align: center; padding: 2px; overflow: hidden; line-height: 1.1; word-break: break-all;
     }
 
-    /* 作成者ごとのクイズ一覧 */
     .author-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      border-top: 1px solid #333;
-      padding-top: 8px;
+      display: flex; flex-direction: column; gap: 6px;
+      border-top: 1px solid var(--line); padding-top: 8px;
     }
     .author-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      background: #16161a;
-      padding: 6px 8px;
-      border-radius: 6px;
-      flex-wrap: wrap;
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 6px; background: var(--sub-bg); padding: 6px 8px; border-radius: 6px; flex-wrap: wrap;
     }
     .author-name { font-size: 0.85rem; font-weight: bold; }
-    .player-link {
-      cursor: pointer;
-      color: #90e0ef;
-      text-decoration: underline dotted;
-    }
-    .player-link:hover { color: #fff; }
+    .player-link { cursor: pointer; color: var(--link); text-decoration: underline dotted; }
+    .player-link:hover { opacity: 0.8; }
     .author-btns { display: flex; gap: 4px; flex-wrap: wrap; }
     .author-btns button { font-size: 0.75rem; padding: 5px 8px; }
-    .empty-note { font-size: 0.8rem; color: #888; padding: 4px 2px; }
+    .empty-note { font-size: 0.8rem; color: var(--muted); padding: 4px 2px; }
 
     /* マイページ・スコアサマリー */
-    .stat-row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin: 10px 0 14px;
-    }
+    .stat-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 14px; }
     .stat-box {
-      flex: 1;
-      min-width: 100px;
-      background: #16161a;
-      border: 1px solid #3a3a42;
-      border-radius: 8px;
-      padding: 10px;
-      text-align: center;
+      flex: 1; min-width: 100px; background: var(--sub-bg);
+      border: 1px solid var(--line); border-radius: 8px; padding: 10px; text-align: center;
     }
-    .stat-label { font-size: 0.75rem; color: #aaa; }
-    .stat-value { font-size: 1.25rem; font-weight: bold; color: #06d6a0; margin-top: 2px; }
+    .stat-label { font-size: 0.75rem; color: var(--muted); }
+    .stat-value { font-size: 1.25rem; font-weight: bold; color: #059669; margin-top: 2px; }
 
-    /* モーダル共通 */
+    /* モーダル */
     .modal-overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
       display: none; align-items: center; justify-content: center; z-index: 999;
     }
     .modal-box {
-      background: var(--panel); padding: 20px; border-radius: 10px;
-      width: 92%; max-width: 520px; max-height: 85vh; overflow-y: auto; border: 1px solid #444;
+      background: var(--panel); color: var(--text); padding: 20px; border-radius: 10px;
+      width: 92%; max-width: 540px; max-height: 85vh; overflow-y: auto; border: 1px solid var(--line);
     }
+    .section-box {
+      background: var(--sub-bg); border: 1px solid var(--line);
+      border-radius: 8px; padding: 12px; margin-bottom: 12px;
+    }
+    .ban-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #c1121f; color: #fff; font-size: 0.75rem;
+      padding: 2px 7px; border-radius: 12px; margin: 2px;
+    }
+    .ban-tag button {
+      background: transparent; color: #fff; padding: 0 2px; font-size: 0.8rem;
+    }
+
     .picker-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
     .picker-item {
       width: 64px; height: 64px; position: relative; cursor: pointer;
-      border-radius: 4px; overflow: hidden; border: 2px solid #444; background: #000;
+      border-radius: 4px; overflow: hidden; border: 2px solid var(--line); background: #000;
     }
     .picker-item:hover { border-color: #06d6a0; }
     .picker-item img { width: 100%; height: 100%; object-fit: cover; }
@@ -169,11 +200,11 @@
     /* ペーストプレビュー */
     #paste-preview-box {
       display: none; align-items: center; gap: 8px; margin-top: 8px;
-      padding: 6px 10px; background: #18181c; border: 1px solid #06d6a0;
+      padding: 6px 10px; background: var(--sub-bg); border: 1px solid #06d6a0;
       border-radius: 6px; font-size: 0.85rem;
     }
     #paste-preview-img {
-      width: 44px; height: 44px; object-fit: cover; border-radius: 4px; border: 1px solid #555;
+      width: 44px; height: 44px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line);
     }
 
     /* ティア表本体 */
@@ -187,11 +218,11 @@
     }
     .tier-items {
       flex: 1; display: flex; flex-wrap: wrap; align-content: flex-start;
-      gap: 6px; padding: 6px; min-height: 82px; background: #1a1a1d;
+      gap: 6px; padding: 6px; min-height: 82px; background: var(--sub-bg);
     }
     #pool {
       display: flex; flex-wrap: wrap; gap: 8px; min-height: 96px; padding: 10px;
-      background: #111; border: 2px dashed #444; border-radius: 6px;
+      background: var(--sub-bg); border: 2px dashed var(--line); border-radius: 6px;
     }
     .char-card {
       width: 72px; height: 72px; position: relative; cursor: grab;
@@ -207,27 +238,24 @@
     .text-only-card {
       width: 100%; height: 100%;
       background: linear-gradient(135deg, #2b2d42, #3d4466);
-      color: #fff;
-      display: flex; align-items: center; justify-content: center;
-      text-align: center; padding: 5px;
-      font-size: 12px; font-weight: bold; line-height: 1.2;
-      word-break: break-word; overflow: hidden;
-      pointer-events: none;
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      text-align: center; padding: 5px; font-size: 12px; font-weight: bold;
+      line-height: 1.2; word-break: break-word; overflow: hidden; pointer-events: none;
     }
-    .status { font-size: 0.85rem; color: #aaa; margin-top: 6px; }
+    .status { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
     .share-box {
-      margin-top: 10px; padding: 10px; background: #151518; border-radius: 6px;
-      font-size: 0.85rem; word-break: break-all; display: none; line-height: 1.7;
+      margin-top: 10px; padding: 10px; background: var(--sub-bg); border-radius: 6px;
+      font-size: 0.85rem; word-break: break-all; display: none; line-height: 1.7; border: 1px solid var(--line);
     }
-    .share-box a { color: #61dafb; }
+    .share-box a { color: var(--link); }
     .quiz-result {
-      margin-top: 10px; padding: 12px; background: #2b1d2e; border: 1px solid #ff006e;
+      margin-top: 10px; padding: 12px; background: rgba(255, 0, 110, 0.12); border: 1px solid #ff006e;
       border-radius: 6px; display: none; line-height: 1.6;
     }
-    .history-log { margin-top: 8px; font-size: 0.85rem; color: #ddd; max-height: 120px; overflow-y: auto; }
+    .history-log { margin-top: 8px; font-size: 0.85rem; color: var(--text); max-height: 120px; overflow-y: auto; }
     table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.85rem; }
-    th, td { border-bottom: 1px solid #444; padding: 6px 8px; text-align: left; }
-    th { color: #aaa; }
+    th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+    th { color: var(--muted); }
   </style>
 </head>
 <body>
@@ -235,15 +263,64 @@
   <!-- 自作BGM -->
   <audio id="bgm-audio" src="./bgm.wav" loop preload="auto"></audio>
 
-  <!-- 名前ログインモーダル -->
+  <!-- 名前ログイン＆身内界隈参加モーダル -->
   <div id="login-modal" class="modal-overlay">
-    <div class="modal-box" style="max-width:380px;">
-      <h3 style="margin-top:0;">👤 名前でログイン</h3>
-      <p style="font-size:0.85rem; color:#ccc;">パスワード不要！名前を入れると、自分のティア表管理やクイズの記録が保存されます。</p>
-      <div class="controls">
-        <input type="text" id="login-name-input" placeholder="名前を入力（例：けーしろー）" style="flex:1;" />
-        <button id="login-submit-btn">決定</button>
+    <div class="modal-box" style="max-width:460px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">👤 プロフィール・界隈設定</h3>
+        <button class="secondary" id="close-login-btn" style="padding:4px 8px;">閉じる</button>
       </div>
+
+      <div class="section-box">
+        <div style="font-weight:bold; font-size:0.9rem; margin-bottom:6px;">🌐 全体向けの名前（公開用）</div>
+        <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">
+          誰でも見られるランキングで使われます。本名ではなくハンドルネームがおすすめです。
+        </div>
+        <div class="controls">
+          <input type="text" id="public-name-input" placeholder="全体向けの名前（例：ゲスト123）" style="flex:1;" />
+          <button id="save-public-name-btn">保存</button>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <div style="font-weight:bold; font-size:0.9rem; margin-bottom:6px;">🔒 身内界隈に参加する（合言葉が必要）</div>
+        <div style="font-size:0.78rem; color:var(--muted); margin-bottom:8px;">
+          管理者が作った「部屋名」と「合言葉」を入力してください。<br>
+          界隈用の名前を別に設定すれば、本名を入れても全体向けには表示されません。
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <input type="text" id="join-room-name" placeholder="部屋名（例：地元メンツ）" />
+          <input type="password" id="join-room-pass" placeholder="合言葉" />
+          <input type="text" id="comm-name-input" placeholder="この界隈で使う名前（任意・空欄なら全体名を使用）" />
+          <div class="controls">
+            <button id="join-comm-btn" class="template-btn" style="flex:1;">界隈に参加する</button>
+            <button id="leave-comm-btn" class="secondary" style="display:none;">界隈から抜ける</button>
+          </div>
+          <div id="join-comm-status" class="status" style="margin-top:0;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 管理者専用：界隈管理＆BANモーダル -->
+  <div id="admin-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">👑 管理者：界隈＆BAN管理</h3>
+        <button class="secondary" id="close-admin-btn" style="padding:4px 8px;">閉じる</button>
+      </div>
+
+      <div class="section-box">
+        <div style="font-weight:bold; font-size:0.9rem; margin-bottom:6px;">＋ 新しい身内界隈（部屋）を作成</div>
+        <div class="controls">
+          <input type="text" id="new-room-name" placeholder="部屋名（例：地元）" style="flex:1;" />
+          <input type="text" id="new-room-pass" placeholder="合言葉" style="flex:1;" />
+          <button id="create-room-btn">作成</button>
+        </div>
+      </div>
+
+      <div style="font-weight:bold; font-size:0.9rem; margin-bottom:6px;">📋 登録済みの界隈一覧</div>
+      <div id="admin-rooms-list">読み込み中...</div>
     </div>
   </div>
 
@@ -254,7 +331,7 @@
         <h3 style="margin:0;">📂 過去キャラから追加</h3>
         <button class="secondary" id="close-picker-btn" style="padding:4px 8px;">閉じる</button>
       </div>
-      <p style="font-size:0.8rem; color:#aaa; margin:6px 0;">クリックしたキャラを今のランキングの未分類に追加します。</p>
+      <p style="font-size:0.8rem; color:var(--muted); margin:6px 0;">クリックしたキャラを今のランキングの未分類に追加します。</p>
       <div id="picker-grid" class="picker-grid"></div>
     </div>
   </div>
@@ -290,11 +367,18 @@
       </h1>
     </div>
     <div class="header-right">
-      <span id="user-display" class="user-chip" title="クリックで名前を変更">👤 未ログイン</span>
+      <button id="admin-panel-btn" class="template-btn" style="display:none; padding:6px 10px; font-size:0.82rem;">⚙ 界隈管理</button>
+      <span id="comm-display" class="chip comm" title="クリックで身内界隈に参加・変更">🌐 界隈: 未参加</span>
+      <span id="user-display" class="chip" title="クリックで名前を変更">👤 未ログイン</span>
+      <select id="theme-select" title="表示テーマ切替" style="padding:6px 8px; font-size:0.82rem;">
+        <option value="system">🖥 端末設定</option>
+        <option value="dark">🌙 ダーク</option>
+        <option value="light">☀ ライト</option>
+      </select>
       <button id="se-toggle" class="toggle-on">SE: ON</button>
       <span id="bgm-controls" style="display:inline-flex; align-items:center; gap:6px;">
         <button id="bgm-toggle" class="secondary">BGM: OFF</button>
-        <input type="range" id="bgm-volume" min="0" max="1" step="0.05" value="0.4" style="width:65px; vertical-align:middle;">
+        <input type="range" id="bgm-volume" min="0" max="1" step="0.05" value="0.4" style="width:60px; vertical-align:middle;">
       </span>
     </div>
   </header>
@@ -302,10 +386,8 @@
   <!-- ==================== ホーム画面 ==================== -->
   <div id="home-view">
     <div class="panel" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-      <div>お題ごとにみんなのクイズに挑戦しよう！名前をクリックするとマイページが見られます。</div>
-      <div class="controls">
-        <button id="go-create-btn">＋ 新しいお題・ティア表を作る</button>
-      </div>
+      <div>全体向けは誰でも参加OK！身内用は上の「🔒 界隈」から部屋名と合言葉で参加できます。</div>
+      <button id="go-create-btn">＋ 新しいお題・ティア表を作る</button>
     </div>
 
     <div class="tabs">
@@ -314,12 +396,20 @@
       <button class="tab-btn" id="tab-mine">👤 自分の投稿・記録</button>
     </div>
 
+    <div class="filter-bar" id="scope-filter-bar">
+      <button class="filter-btn active" data-filter="both">すべて表示</button>
+      <button class="filter-btn" data-filter="public">🌐 全体向けのみ</button>
+      <button class="filter-btn" data-filter="community" id="filter-comm-btn" style="display:none;">🔒 今の界隈のみ</button>
+    </div>
+
     <div id="drive-list" class="drive-grid">読み込み中...</div>
 
     <!-- プレイヤー総合ランキングタブ -->
     <div id="players-section" class="panel" style="display:none;">
-      <div style="font-weight:bold; margin-bottom:6px;">👥 全プレイヤー総合スコアランキング（名前クリックでマイページ）</div>
-      <div style="font-size:0.78rem; color:#aaa; margin-bottom:8px;">※合計スコアは、各クイズのベストスコアの合計です。</div>
+      <div style="font-weight:bold; margin-bottom:6px;">👥 プレイヤー総合スコアランキング</div>
+      <div style="font-size:0.78rem; color:var(--muted); margin-bottom:8px;">
+        ※現在表示中の範囲（全体向け／今の界隈）のクイズのみ集計されます。名前クリックでマイページ。
+      </div>
       <div id="players-ranking-list">読み込み中...</div>
     </div>
 
@@ -333,10 +423,9 @@
 
   <!-- ==================== ティア表 作成・閲覧・クイズ画面 ==================== -->
   <div id="editor-view" style="display:none;">
-    <!-- キャラ登録パネル -->
     <div class="panel" id="upload-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-        <div style="font-size:0.85rem; color:#ccc;">
+        <div style="font-size:0.85rem; color:var(--muted);">
           ① 選択肢を追加（<strong>画像なし・文字だけでもOK！</strong>／画像はファイル選択または <strong>Ctrl+V</strong>）
         </div>
         <button class="secondary" id="open-picker-btn" style="font-size:0.75rem; padding:4px 8px;">📂 過去キャラから追加</button>
@@ -354,19 +443,19 @@
       <div class="status" id="upload-status"></div>
     </div>
 
-    <!-- ティア表 -->
     <div id="tier-board"></div>
 
-    <!-- キャラプール -->
     <div class="panel">
-      <div style="font-size:0.85rem; margin-bottom:6px; color:#ccc;">未分類（ドラッグ＆ドロップで上の表に移動／お題だけ公開する時は未分類のままでOK）</div>
+      <div style="font-size:0.85rem; margin-bottom:6px; color:var(--muted);">未分類（ドラッグ＆ドロップで上の表に移動／お題だけ公開する時は未分類のままでOK）</div>
       <div id="pool"></div>
     </div>
 
-    <!-- 保存・公開パネル -->
     <div class="panel" id="save-panel">
       <div class="controls">
-        <input type="text" id="tier-title" placeholder="お題（例：可愛さランキング、神台ランキング）" />
+        <input type="text" id="tier-title" placeholder="お題（例：アニメランキング、身内ランキング）" />
+        <select id="tier-scope-select" title="公開範囲">
+          <option value="public">🌐 全体向けで公開</option>
+        </select>
         <input type="text" id="tier-author" placeholder="作成者名" />
         <button id="save-btn">ランキングを保存して公開</button>
         <button id="save-template-btn" class="template-btn">📦 お題だけ公開する</button>
@@ -375,7 +464,6 @@
       <div class="share-box" id="share-box"></div>
     </div>
 
-    <!-- クイズバトルパネル -->
     <div class="panel" id="quiz-panel" style="display:none;">
       <div style="margin-bottom:8px; font-weight:bold;" id="quiz-info"></div>
       <div class="controls" style="margin-bottom:8px;">
@@ -388,7 +476,7 @@
       <div class="quiz-result" id="quiz-result"></div>
       <div class="history-log" id="history-log"></div>
 
-      <hr style="border-color:#444; margin:14px 0;">
+      <hr style="border-color:var(--line); margin:14px 0;">
       <div style="font-weight:bold; font-size:0.95rem;">🏆 みんなのポイントランキング</div>
       <div id="scoreboard">読み込み中...</div>
     </div>
@@ -409,8 +497,13 @@
       { key: 'D', label: 'D', color: '#7fbfff' }
     ];
 
-    let currentUser = localStorage.getItem('tier_user_name') || '';
-    // バージョン（id + created_at）単位で閲覧解放を管理し、上書き時は自動で再ロック
+    // 全体向けの名前と、界隈用の名前を分離して保存
+    let publicName = localStorage.getItem('tier_public_name') || localStorage.getItem('tier_user_name') || '';
+    let commName = localStorage.getItem('tier_comm_name') || '';
+    let currentCommunity = localStorage.getItem('tier_community') || '';
+    let currentCommPass = localStorage.getItem('tier_community_pass') || '';
+
+    let currentScopeFilter = 'both';
     let unlockedVersions = new Set(JSON.parse(localStorage.getItem('unlocked_tier_versions') || '[]'));
     let allCharacters = [];
     let allTierLists = [];
@@ -422,13 +515,44 @@
     let isCleared = false;
     let pastedFile = null;
 
-    function isAdmin() { return currentUser === ADMIN_NAME; }
+    // テーマ管理
+    const themeSelect = document.getElementById('theme-select');
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('tier_theme', theme);
+      themeSelect.value = theme;
+    }
+    applyTheme(localStorage.getItem('tier_theme') || 'system');
+    themeSelect.addEventListener('change', () => applyTheme(themeSelect.value));
+
+    // ============================================================
+    // ヘルパー関数
+    // ============================================================
+    function isAdmin() { return publicName === ADMIN_NAME; }
     function isTemplateOnly(item) { return Boolean(item?.data && Array.isArray(item.data._template_pool)); }
     function hasImage(char) { return Boolean(char && char.image_url && char.image_url.trim().startsWith('http')); }
+    function getItemCommunity(item) { return (item?.data && item.data._community) ? item.data._community : 'public'; }
 
-    function versionKey(item) {
-      return `${item.id}_${item.created_at || ''}`;
+    // 公開範囲に応じた自分の名前を返す（全体向けはpublicName、界隈はcommName優先）
+    function getMyNameForScope(scope) {
+      if (scope === 'public') return publicName || '名無し';
+      return commName || publicName || '名無し';
     }
+
+    function isMyItem(item) {
+      if (!item) return false;
+      const myName = getMyNameForScope(getItemCommunity(item));
+      return Boolean(myName && item.author === myName);
+    }
+
+    function isVisibleInCurrentScope(item) {
+      const comm = getItemCommunity(item);
+      if (currentScopeFilter === 'public') return comm === 'public';
+      if (currentScopeFilter === 'community') return Boolean(currentCommunity) && comm === currentCommunity;
+      return comm === 'public' || (Boolean(currentCommunity) && comm === currentCommunity);
+    }
+
+    function versionKey(item) { return `${item.id}_${item.created_at || ''}`; }
 
     function unlockTier(item) {
       if (!item) return;
@@ -438,10 +562,10 @@
 
     function isTierUnlocked(item) {
       if (!item) return false;
-      if (isAdmin() || (currentUser && item.author === currentUser)) return true;
+      if (isAdmin() || isMyItem(item)) return true;
       if (unlockedVersions.has(versionKey(item))) return true;
-      // 現在のスコア表に自分のクリア記録があれば解放済みとみなす（上書き時はスコアも消えるため整合が取れる）
-      if (currentUser && allScores.some(s => s.tier_list_id === item.id && s.player_name === currentUser)) return true;
+      const myName = getMyNameForScope(getItemCommunity(item));
+      if (myName && allScores.some(s => s.tier_list_id === item.id && s.player_name === myName)) return true;
       return false;
     }
 
@@ -453,8 +577,9 @@
         .flatMap(([, v]) => Array.isArray(v) ? v : []);
     }
 
-    function calcPlayerStats(playerName) {
-      const playerScores = allScores.filter(s => s.player_name === playerName);
+    function calcPlayerStats(playerName, scopedTierLists) {
+      const visibleIds = new Set(scopedTierLists.map(t => t.id));
+      const playerScores = allScores.filter(s => s.player_name === playerName && visibleIds.has(s.tier_list_id));
       const bestByQuiz = new Map();
       playerScores.forEach(s => {
         const prev = bestByQuiz.get(s.tier_list_id);
@@ -464,42 +589,306 @@
       });
       const bestList = Array.from(bestByQuiz.values());
       const totalScore = bestList.reduce((sum, r) => sum + (r.score || 0), 0);
-      const createdRankings = allTierLists.filter(t => !isTemplateOnly(t) && t.author === playerName);
-      return { totalScore, bestList, allHistory: playerScores, createdRankings };
+      const createdRankings = scopedTierLists.filter(t => !isTemplateOnly(t) && t.author === playerName);
+      return { totalScore, bestList, createdRankings };
     }
 
     // ============================================================
-    // 名前ログイン管理
+    // 界隈の認証＆BANチェック（起動時・入室時）
+    // ============================================================
+    async function verifyCurrentCommunitySession() {
+      if (!currentCommunity) return true;
+      const { data: room, error } = await sb
+        .from('communities')
+        .select('*')
+        .eq('name', currentCommunity)
+        .maybeSingle();
+
+      if (error || !room || (!isAdmin() && room.passcode !== currentCommPass)) {
+        leaveCommunitySilent();
+        return false;
+      }
+      const banned = room.banned_users || [];
+      if (!isAdmin() && (banned.includes(publicName) || (commName && banned.includes(commName)))) {
+        alert(`界隈「${currentCommunity}」から利用制限（BAN）されているため退出しました。`);
+        leaveCommunitySilent();
+        return false;
+      }
+      return true;
+    }
+
+    function leaveCommunitySilent() {
+      currentCommunity = '';
+      currentCommPass = '';
+      localStorage.removeItem('tier_community');
+      localStorage.removeItem('tier_community_pass');
+      updateUserUI();
+    }
+
+    // ============================================================
+    // プロフィール＆界隈UI管理
     // ============================================================
     function updateUserUI() {
       const display = document.getElementById('user-display');
+      const adminBtn = document.getElementById('admin-panel-btn');
       if (isAdmin()) {
-        display.textContent = `👑 ${currentUser}`;
+        display.textContent = `👑 ${publicName}`;
         display.classList.add('admin');
+        adminBtn.style.display = 'inline-block';
       } else {
-        display.textContent = currentUser ? `👤 ${currentUser}` : '👤 名前でログイン';
+        display.textContent = publicName ? `👤 ${publicName}` : '👤 名前でログイン';
         display.classList.remove('admin');
+        adminBtn.style.display = 'none';
       }
-      document.getElementById('tier-author').value = currentUser;
-      document.getElementById('player-name').value = currentUser;
+
+      const commDisplay = document.getElementById('comm-display');
+      if (currentCommunity) {
+        const subName = commName ? ` (${commName})` : '';
+        commDisplay.textContent = `🔒 界隈: ${currentCommunity}${subName}`;
+      } else {
+        commDisplay.textContent = '🌐 界隈: 未参加';
+      }
+
+      const filterCommBtn = document.getElementById('filter-comm-btn');
+      if (currentCommunity) {
+        filterCommBtn.style.display = 'inline-block';
+        filterCommBtn.textContent = `🔒 ${currentCommunity}のみ`;
+      } else {
+        filterCommBtn.style.display = 'none';
+        if (currentScopeFilter === 'community') setScopeFilter('both');
+      }
+
+      const scopeSel = document.getElementById('tier-scope-select');
+      scopeSel.innerHTML = `<option value="public">🌐 全体向けで公開</option>`;
+      if (currentCommunity) {
+        scopeSel.innerHTML += `<option value="${currentCommunity}">🔒 界隈「${currentCommunity}」限定で公開</option>`;
+        scopeSel.value = currentCommunity;
+      }
+      syncAuthorInputByScope();
     }
 
+    function syncAuthorInputByScope() {
+      const scope = document.getElementById('tier-scope-select').value || 'public';
+      document.getElementById('tier-author').value = getMyNameForScope(scope);
+    }
+
+    document.getElementById('tier-scope-select').addEventListener('change', syncAuthorInputByScope);
+
     function openLoginModal() {
-      document.getElementById('login-name-input').value = currentUser;
+      document.getElementById('public-name-input').value = publicName;
+      document.getElementById('join-room-name').value = currentCommunity;
+      document.getElementById('join-room-pass').value = currentCommPass;
+      document.getElementById('comm-name-input').value = commName;
+      document.getElementById('join-comm-status').textContent = '';
+      document.getElementById('leave-comm-btn').style.display = currentCommunity ? 'inline-block' : 'none';
       document.getElementById('login-modal').style.display = 'flex';
-      document.getElementById('login-name-input').focus();
     }
 
     document.getElementById('user-display').addEventListener('click', openLoginModal);
-    document.getElementById('login-submit-btn').addEventListener('click', () => {
-      const name = document.getElementById('login-name-input').value.trim();
-      if (!name) return;
-      currentUser = name;
-      localStorage.setItem('tier_user_name', currentUser);
+    document.getElementById('comm-display').addEventListener('click', openLoginModal);
+    document.getElementById('close-login-btn').addEventListener('click', () => {
       document.getElementById('login-modal').style.display = 'none';
+    });
+
+    document.getElementById('save-public-name-btn').addEventListener('click', () => {
+      const name = document.getElementById('public-name-input').value.trim();
+      if (!name) return;
+      publicName = name;
+      localStorage.setItem('tier_public_name', publicName);
       updateUserUI();
       renderCurrentHomeTab();
+      document.getElementById('join-comm-status').textContent = `全体向けの名前を「${publicName}」に保存しました。`;
     });
+
+    document.getElementById('join-comm-btn').addEventListener('click', async () => {
+      const roomName = document.getElementById('join-room-name').value.trim();
+      const pass = document.getElementById('join-room-pass').value.trim();
+      const cName = document.getElementById('comm-name-input').value.trim();
+      const status = document.getElementById('join-comm-status');
+
+      if (!roomName || (!isAdmin() && !pass)) {
+        status.textContent = '部屋名と合言葉の両方を入力してください。';
+        return;
+      }
+
+      status.textContent = '確認中...';
+      const { data: room, error } = await sb
+        .from('communities')
+        .select('*')
+        .eq('name', roomName)
+        .maybeSingle();
+
+      if (error) { status.textContent = 'エラー: ' + error.message; return; }
+      if (!room) { status.textContent = 'その部屋名の界隈が見つかりません。'; return; }
+      if (!isAdmin() && room.passcode !== pass) {
+        status.textContent = '合言葉が違います。';
+        return;
+      }
+
+      const banned = room.banned_users || [];
+      const checkName = cName || publicName;
+      if (!isAdmin() && (banned.includes(publicName) || (checkName && banned.includes(checkName)))) {
+        status.textContent = 'この界隈からは利用制限（BAN）されています。';
+        return;
+      }
+
+      currentCommunity = room.name;
+      currentCommPass = room.passcode;
+      commName = cName;
+      localStorage.setItem('tier_community', currentCommunity);
+      localStorage.setItem('tier_community_pass', currentCommPass);
+      localStorage.setItem('tier_comm_name', commName);
+
+      document.getElementById('login-modal').style.display = 'none';
+      updateUserUI();
+      loadDriveLists();
+    });
+
+    document.getElementById('leave-comm-btn').addEventListener('click', () => {
+      leaveCommunitySilent();
+      document.getElementById('login-modal').style.display = 'none';
+      loadDriveLists();
+    });
+
+    // ============================================================
+    // 管理者専用：界隈管理＆BANパネル
+    // ============================================================
+    async function openAdminModal() {
+      if (!isAdmin()) return;
+      document.getElementById('admin-modal').style.display = 'flex';
+      await renderAdminRooms();
+    }
+
+    async function renderAdminRooms() {
+      const box = document.getElementById('admin-rooms-list');
+      box.textContent = '読み込み中...';
+      const { data: rooms, error } = await sb.from('communities').select('*').order('created_at', { ascending: false });
+      if (error) { box.textContent = '読み込みエラー: ' + error.message; return; }
+      if (!rooms || rooms.length === 0) {
+        box.innerHTML = '<div style="color:var(--muted); font-size:0.85rem;">まだ界隈がありません。上から作成してください。</div>';
+        return;
+      }
+
+      box.innerHTML = '';
+      rooms.forEach(room => {
+        const div = document.createElement('div');
+        div.className = 'section-box';
+        const banned = room.banned_users || [];
+        div.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+            <div>
+              <strong>🔒 ${room.name}</strong>
+              <span style="font-size:0.8rem; color:var(--muted); margin-left:6px;">合言葉: <code>${room.passcode}</code></span>
+            </div>
+            <div class="controls">
+              <button class="secondary btn-change-pass" style="font-size:0.75rem; padding:4px 8px;">合言葉変更</button>
+              <button class="danger btn-del-room" style="font-size:0.75rem; padding:4px 8px;">部屋削除</button>
+            </div>
+          </div>
+          <div style="font-size:0.8rem; margin-bottom:6px;">
+            BAN中ユーザー：
+            <span class="ban-list">
+              ${banned.length === 0 ? '<span style="color:var(--muted);">なし</span>' : ''}
+            </span>
+          </div>
+          <div class="controls">
+            <input type="text" class="ban-input" placeholder="BANするユーザー名" style="padding:5px 8px; font-size:0.8rem; flex:1;" />
+            <button class="danger btn-add-ban" style="font-size:0.75rem; padding:5px 8px;">BAN追加</button>
+          </div>
+        `;
+
+        // BANタグ描画＆解除
+        const banListEl = div.querySelector('.ban-list');
+        banned.forEach(u => {
+          const tag = document.createElement('span');
+          tag.className = 'ban-tag';
+          tag.innerHTML = `${u} <button title="BAN解除">×</button>`;
+          tag.querySelector('button').addEventListener('click', async () => {
+            const next = banned.filter(x => x !== u);
+            await sb.from('communities').update({ banned_users: next }).eq('id', room.id);
+            renderAdminRooms();
+          });
+          banListEl.appendChild(tag);
+        });
+
+        // BAN追加
+        div.querySelector('.btn-add-ban').addEventListener('click', async () => {
+          const target = div.querySelector('.ban-input').value.trim();
+          if (!target || banned.includes(target)) return;
+          const next = [...banned, target];
+          await sb.from('communities').update({ banned_users: next }).eq('id', room.id);
+          renderAdminRooms();
+        });
+
+        // 合言葉変更
+        div.querySelector('.btn-change-pass').addEventListener('click', async () => {
+          const nextPass = prompt(`「${room.name}」の新しい合言葉を入力してください：`, room.passcode);
+          if (!nextPass || !nextPass.trim()) return;
+          await sb.from('communities').update({ passcode: nextPass.trim() }).eq('id', room.id);
+          renderAdminRooms();
+        });
+
+        // 部屋削除
+        div.querySelector('.btn-del-room').addEventListener('click', async () => {
+          if (!confirm(`界隈「${room.name}」を削除しますか？\n（メンバーは入室できなくなります）`)) return;
+          await sb.from('communities').delete().eq('id', room.id);
+          if (currentCommunity === room.name) leaveCommunitySilent();
+          renderAdminRooms();
+        });
+
+        box.appendChild(div);
+      });
+    }
+
+    document.getElementById('admin-panel-btn').addEventListener('click', openAdminModal);
+    document.getElementById('close-admin-btn').addEventListener('click', () => {
+      document.getElementById('admin-modal').style.display = 'none';
+    });
+
+    document.getElementById('create-room-btn').addEventListener('click', async () => {
+      const name = document.getElementById('new-room-name').value.trim();
+      const passcode = document.getElementById('new-room-pass').value.trim();
+      if (!name || !passcode) { alert('部屋名と合言葉を入力してください。'); return; }
+      const { error } = await sb.from('communities').insert([{ name, passcode }]);
+      if (error) { alert('作成エラー（同じ部屋名がすでにある可能性があります）: ' + error.message); return; }
+      document.getElementById('new-room-name').value = '';
+      document.getElementById('new-room-pass').value = '';
+      SE.hit();
+      renderAdminRooms();
+    });
+
+    // 管理者によるユーザー削除＆（界隈内なら）BAN
+    async function adminRemoveUserFromScope(playerName) {
+      if (!isAdmin()) return;
+      const scopedTiers = allTierLists.filter(isVisibleInCurrentScope);
+      const userTiers = scopedTiers.filter(t => t.author === playerName);
+      const visibleTierIds = new Set(scopedTiers.map(t => t.id));
+      const userScores = allScores.filter(s => s.player_name === playerName && visibleTierIds.has(s.tier_list_id));
+
+      const isCommOnly = Boolean(currentCommunity);
+      const msg = `【管理者操作】\nユーザー「${playerName}」のデータを現在の表示範囲から削除しますか？\n・削除される投稿: ${userTiers.length}件\n・削除されるスコア: ${userScores.length}件` +
+        (isCommOnly ? `\n\n※さらに界隈「${currentCommunity}」のBANリストにも追加します。` : '');
+
+      if (!confirm(msg)) return;
+
+      if (userScores.length > 0) {
+        await sb.from('quiz_scores').delete().in('id', userScores.map(s => s.id));
+      }
+      if (userTiers.length > 0) {
+        await sb.from('tier_lists').delete().in('id', userTiers.map(t => t.id));
+      }
+      if (isCommOnly) {
+        const { data: room } = await sb.from('communities').select('*').eq('name', currentCommunity).maybeSingle();
+        if (room) {
+          const banned = room.banned_users || [];
+          if (!banned.includes(playerName)) {
+            await sb.from('communities').update({ banned_users: [...banned, playerName] }).eq('id', room.id);
+          }
+        }
+      }
+      SE.miss();
+      await loadDriveLists();
+    }
 
     // ============================================================
     // プレイヤーマイページモーダル
@@ -517,8 +906,9 @@
       if (scoresRes.data) allScores = scoresRes.data;
       if (tiersRes.data) allTierLists = tiersRes.data;
 
-      const stats = calcPlayerStats(playerName);
-      const itemMap = Object.fromEntries(allTierLists.map(t => [t.id, t]));
+      const scopedTiers = allTierLists.filter(isVisibleInCurrentScope);
+      const stats = calcPlayerStats(playerName, scopedTiers);
+      const itemMap = Object.fromEntries(scopedTiers.map(t => [t.id, t]));
 
       let html = `
         <div class="stat-row">
@@ -539,7 +929,7 @@
 
       html += `<div style="font-weight:bold; font-size:0.95rem; margin-top:6px;">🎯 各クイズのベストスコア</div>`;
       if (stats.bestList.length === 0) {
-        html += `<div style="font-size:0.85rem; color:#aaa; margin:6px 0 12px;">まだクイズのクリア記録がありません。</div>`;
+        html += `<div style="font-size:0.85rem; color:var(--muted); margin:6px 0 12px;">まだクイズのクリア記録がありません。</div>`;
       } else {
         html += '<table><tr><th>お題（作成者）</th><th>ベスト</th><th>試行</th></tr>';
         stats.bestList
@@ -554,7 +944,7 @@
 
       html += `<div style="font-weight:bold; font-size:0.95rem; margin-top:16px;">📝 作成したティア表</div>`;
       if (stats.createdRankings.length === 0) {
-        html += `<div style="font-size:0.85rem; color:#aaa; margin-top:6px;">まだ作成したティア表はありません。</div>`;
+        html += `<div style="font-size:0.85rem; color:var(--muted); margin-top:6px;">まだ作成したティア表はありません。</div>`;
       } else {
         html += `<div id="mypage-created-list" style="display:flex; flex-direction:column; gap:6px; margin-top:8px;"></div>`;
       }
@@ -568,9 +958,7 @@
           row.className = 'author-row';
           row.innerHTML = `
             <span style="font-size:0.85rem; font-weight:bold;">${item.title}</span>
-            <div class="author-btns">
-              <button class="quiz-btn">🎯 クイズに挑戦</button>
-            </div>
+            <div class="author-btns"><button class="quiz-btn">🎯 クイズに挑戦</button></div>
           `;
           row.querySelector('.quiz-btn').addEventListener('click', () => {
             document.getElementById('mypage-modal').style.display = 'none';
@@ -610,14 +998,29 @@
       }
 
       const table = document.createElement('table');
-      table.innerHTML = '<tr><th>順位</th><th>プレイヤー</th><th>ポイント</th><th>試行回数</th></tr>';
+      table.innerHTML = `<tr><th>順位</th><th>プレイヤー</th><th>ポイント</th><th>試行</th>${isAdmin() ? '<th>管理</th>' : ''}</tr>`;
       data.forEach((row, i) => {
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td>${i + 1}位</td><td><span class="player-link">${row.player_name}</span></td><td>${row.score} pt</td><td>${row.attempts}回</td></tr>`;
+        tr.innerHTML = `
+          <td>${i + 1}位</td>
+          <td><span class="player-link">${row.player_name}</span></td>
+          <td>${row.score} pt</td>
+          <td>${row.attempts}回</td>
+          ${isAdmin() ? `<td><button class="danger btn-del-score" style="padding:3px 6px; font-size:0.72rem;">🗑</button></td>` : ''}
+        `;
         tr.querySelector('.player-link').addEventListener('click', () => {
           document.getElementById('ranking-modal').style.display = 'none';
           openPlayerMyPage(row.player_name);
         });
+        const delBtn = tr.querySelector('.btn-del-score');
+        if (delBtn) {
+          delBtn.addEventListener('click', async () => {
+            if (!confirm(`${row.player_name}の記録（${row.score}pt）を削除しますか？`)) return;
+            await sb.from('quiz_scores').delete().eq('id', row.id);
+            openRankingModal(item);
+            loadDriveLists();
+          });
+        }
         table.appendChild(tr);
       });
       body.innerHTML = '';
@@ -650,7 +1053,7 @@
         });
         grid.appendChild(item);
       });
-      if (!grid.children.length) grid.innerHTML = '<div style="color:#aaa; font-size:0.85rem;">追加できる過去キャラがありません。</div>';
+      if (!grid.children.length) grid.innerHTML = '<div style="color:var(--muted); font-size:0.85rem;">追加できる過去キャラがありません。</div>';
       document.getElementById('picker-modal').style.display = 'flex';
     });
 
@@ -781,6 +1184,7 @@
       const uploadPanel = document.getElementById('upload-panel');
       const savePanel = document.getElementById('save-panel');
       const quizPanel = document.getElementById('quiz-panel');
+      const scopeSel = document.getElementById('tier-scope-select');
 
       currentQuizItem = null;
       quizAnswerData = null;
@@ -794,9 +1198,10 @@
         savePanel.style.display = 'block';
         quizPanel.style.display = 'none';
         document.getElementById('tier-title').value = '';
-        document.getElementById('tier-author').value = currentUser;
+        scopeSel.value = currentCommunity || 'public';
+        syncAuthorInputByScope();
       } else if (mode === 'view' && tierData) {
-        const isMine = (tierData.author === currentUser);
+        const isMine = isMyItem(tierData);
         badge.style.display = 'inline-block';
         badge.textContent = isMine ? '閲覧・編集モード' : '閲覧モード';
         badge.className = 'badge';
@@ -805,6 +1210,8 @@
         quizPanel.style.display = 'none';
         document.getElementById('tier-title').value = tierData.title;
         document.getElementById('tier-author').value = tierData.author;
+        const itemComm = getItemCommunity(tierData);
+        if ([...scopeSel.options].some(o => o.value === itemComm)) scopeSel.value = itemComm;
 
         Object.entries(tierData.data).forEach(([tierKey, ids]) => {
           if (tierKey.startsWith('_')) return;
@@ -822,7 +1229,9 @@
         savePanel.style.display = 'block';
         quizPanel.style.display = 'none';
         document.getElementById('tier-title').value = tierData.title;
-        document.getElementById('tier-author').value = currentUser;
+        const itemComm = getItemCommunity(tierData);
+        if ([...scopeSel.options].some(o => o.value === itemComm)) scopeSel.value = itemComm;
+        syncAuthorInputByScope();
 
         const targetIds = [...new Set(extractAllIdsFromItem(tierData))];
         targetIds.forEach(id => {
@@ -837,7 +1246,8 @@
         uploadPanel.style.display = 'none';
         savePanel.style.display = 'none';
         quizPanel.style.display = 'block';
-        document.getElementById('player-name').value = currentUser;
+        // クイズの公開範囲に応じて全体名／界隈名を自動セット
+        document.getElementById('player-name').value = getMyNameForScope(getItemCommunity(tierData));
         document.getElementById('quiz-info').textContent =
           `お題：「${tierData.title}」（${tierData.author}さんのティア表）— 全員一致するまで入れ替えて当てろ！`;
 
@@ -879,13 +1289,25 @@
       await loadDriveLists();
     }
 
-    async function deleteEntireTopic(title, count) {
-      if (!confirm(`お題「${title}」と、その中の投稿（${count}件）をすべて削除しますか？\n（この操作は元に戻せません）`)) return;
-      const { error } = await sb.from('tier_lists').delete().eq('title', title);
+    async function deleteEntireTopic(title, idsToDelete) {
+      if (!confirm(`お題「${title}」と、その中の投稿（${idsToDelete.length}件）をすべて削除しますか？\n（この操作は元に戻せません）`)) return;
+      const { error } = await sb.from('tier_lists').delete().in('id', idsToDelete);
       if (error) { alert('お題削除エラー: ' + error.message); return; }
       SE.miss();
       await loadDriveLists();
     }
+
+    function setScopeFilter(filter) {
+      currentScopeFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.filter === filter);
+      });
+      renderCurrentHomeTab();
+    }
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => setScopeFilter(btn.dataset.filter));
+    });
 
     function renderCurrentHomeTab() {
       const driveEl = document.getElementById('drive-list');
@@ -906,32 +1328,38 @@
 
     function renderPlayersRanking() {
       const box = document.getElementById('players-ranking-list');
+      const scopedTiers = allTierLists.filter(isVisibleInCurrentScope);
+      const visibleIds = new Set(scopedTiers.map(t => t.id));
+
       const playerSet = new Set();
-      allScores.forEach(s => { if (s.player_name) playerSet.add(s.player_name); });
-      allTierLists.forEach(t => { if (t.author) playerSet.add(t.author); });
+      allScores.forEach(s => { if (s.player_name && visibleIds.has(s.tier_list_id)) playerSet.add(s.player_name); });
+      scopedTiers.forEach(t => { if (t.author && !isTemplateOnly(t)) playerSet.add(t.author); });
 
       if (playerSet.size === 0) {
-        box.textContent = 'まだプレイヤーがいません。';
+        box.textContent = 'この範囲にはまだプレイヤーがいません。';
         return;
       }
 
       const rows = [...playerSet].map(name => {
-        const st = calcPlayerStats(name);
+        const st = calcPlayerStats(name, scopedTiers);
         return { name, totalScore: st.totalScore, clearedCount: st.bestList.length, createdCount: st.createdRankings.length };
       }).sort((a, b) => b.totalScore - a.totalScore || b.clearedCount - a.clearedCount);
 
       const table = document.createElement('table');
-      table.innerHTML = '<tr><th>順位</th><th>プレイヤー</th><th>合計スコア</th><th>クリア数</th><th>作成数</th></tr>';
+      table.innerHTML = `<tr><th>順位</th><th>プレイヤー</th><th>合計スコア</th><th>クリア</th><th>作成</th>${isAdmin() ? '<th>管理</th>' : ''}</tr>`;
       rows.forEach((r, i) => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>${i + 1}位</td>
           <td><span class="player-link">👤 ${r.name}</span></td>
           <td><strong>${r.totalScore} pt</strong></td>
-          <td>${r.clearedCount} 問</td>
-          <td>${r.createdCount} 件</td>
+          <td>${r.clearedCount}問</td>
+          <td>${r.createdCount}件</td>
+          ${isAdmin() ? `<td><button class="danger btn-ban-user" style="padding:3px 6px; font-size:0.72rem;" title="削除＆BAN">🗑 削除/BAN</button></td>` : ''}
         `;
         tr.querySelector('.player-link').addEventListener('click', () => openPlayerMyPage(r.name));
+        const banBtn = tr.querySelector('.btn-ban-user');
+        if (banBtn) banBtn.addEventListener('click', () => adminRemoveUserFromScope(r.name));
         table.appendChild(tr);
       });
       box.innerHTML = '';
@@ -943,49 +1371,65 @@
       const mySec = document.getElementById('my-records-section');
       const charMap = Object.fromEntries(allCharacters.map(c => [c.id, c]));
 
-      let list = allTierLists;
+      const scopedTiers = allTierLists.filter(isVisibleInCurrentScope);
+      let list = scopedTiers;
+
       if (currentTab === 'mine') {
         mySec.style.display = 'block';
-        list = allTierLists.filter(t => t.author === currentUser);
-        renderMyScores();
+        renderMyScores(scopedTiers);
+        const titlesWithRankings = new Set(scopedTiers.filter(t => !isTemplateOnly(t)).map(t => `${getItemCommunity(t)}::${t.title}`));
+        list = scopedTiers.filter(t => {
+          if (!isTemplateOnly(t)) return isMyItem(t);
+          const key = `${getItemCommunity(t)}::${t.title}`;
+          return isMyItem(t) && !titlesWithRankings.has(key);
+        });
       } else {
         mySec.style.display = 'none';
       }
 
       if (list.length === 0) {
-        container.innerHTML = `<div style="color:#aaa;">${currentTab === 'mine' ? 'まだあなたが作成した投稿はありません。' : 'まだ投稿がありません。「新しいお題・ティア表を作る」から公開してみよう！'}</div>`;
+        container.innerHTML = `<div style="color:var(--muted);">${currentTab === 'mine' ? 'まだあなたが作成した投稿はありません。' : 'まだ投稿がありません。「新しいお題・ティア表を作る」から公開してみよう！'}</div>`;
         return;
       }
 
       const groups = new Map();
       list.forEach(item => {
-        if (!groups.has(item.title)) groups.set(item.title, []);
-        groups.get(item.title).push(item);
+        const key = `${getItemCommunity(item)}::${item.title}`;
+        if (!groups.has(key)) groups.set(key, { title: item.title, comm: getItemCommunity(item), items: [] });
+        groups.get(key).items.push(item);
       });
 
       container.innerHTML = '';
-      groups.forEach((items, title) => {
+      groups.forEach(({ title, comm, items }) => {
         const templates = items.filter(isTemplateOnly);
         const rankings = items.filter(i => !isTemplateOnly(i));
 
         const allIds = [...new Set(items.flatMap(extractAllIdsFromItem))];
         const thumbChars = allIds.slice(0, 5).map(id => charMap[id]).filter(Boolean);
-        const repForTemplate = { title, data: { _template_pool: allIds } };
+        const repForTemplate = { title, data: { _template_pool: allIds, _community: comm } };
 
         const thumbHtml = thumbChars.map(c => {
           if (hasImage(c)) return `<img src="${c.image_url}" alt="${c.name}">`;
           return `<div class="thumb-text" title="${c.name}">${c.name}</div>`;
         }).join('');
 
-        const allItemsInTopic = allTierLists.filter(t => t.title === title);
-        const canDeleteTopic = isAdmin() || (currentUser && allItemsInTopic.every(i => i.author === currentUser));
+        const allItemsInTopic = allTierLists.filter(t => t.title === title && getItemCommunity(t) === comm);
+        const allRankingsInTopic = allItemsInTopic.filter(i => !isTemplateOnly(i));
+        const canDeleteTopic = isAdmin() || (
+          (allRankingsInTopic.length === 0 && allItemsInTopic.every(isMyItem)) ||
+          (allRankingsInTopic.length > 0 && allRankingsInTopic.every(isMyItem))
+        );
+
+        const scopeBadge = comm === 'public'
+          ? `<span class="scope-badge scope-public">🌐 全体向け</span>`
+          : `<span class="scope-badge scope-private">🔒 ${comm}</span>`;
 
         const card = document.createElement('div');
         card.className = 'drive-card';
         card.innerHTML = `
           <div class="drive-header">
             <div>
-              <div class="drive-title">${title}</div>
+              <div class="drive-title">${title}${scopeBadge}</div>
               <div class="drive-meta">${rankings.length}人が作成 ・ ${allIds.length}体</div>
             </div>
             <div class="drive-header-btns">
@@ -995,7 +1439,7 @@
           </div>
           <div class="thumb-row">
             ${thumbHtml}
-            ${allIds.length > 5 ? `<span style="font-size:0.75rem; color:#aaa;">+${allIds.length - 5}</span>` : ''}
+            ${allIds.length > 5 ? `<span style="font-size:0.75rem; color:var(--muted);">+${allIds.length - 5}</span>` : ''}
           </div>
           <div class="author-list"></div>
         `;
@@ -1008,26 +1452,19 @@
 
         const delTopicBtn = card.querySelector('.btn-del-topic');
         if (delTopicBtn) {
-          delTopicBtn.addEventListener('click', () => deleteEntireTopic(title, allItemsInTopic.length));
+          delTopicBtn.addEventListener('click', () => deleteEntireTopic(title, allItemsInTopic.map(i => i.id)));
         }
 
         const authorListEl = card.querySelector('.author-list');
 
         if (rankings.length === 0) {
-          const tpl = templates[0];
           const emptyRow = document.createElement('div');
           emptyRow.className = 'author-row';
-          emptyRow.innerHTML = `
-            <span class="empty-note">📦 お題のみ（提案: <span class="player-link">${tpl?.author || '不明'}</span>）— まだ回答なし</span>
-          `;
-          const tplLink = emptyRow.querySelector('.player-link');
-          if (tplLink && tpl?.author) {
-            tplLink.addEventListener('click', () => openPlayerMyPage(tpl.author));
-          }
+          emptyRow.innerHTML = `<span class="empty-note">📦 お題のみ — 「📝 自分も作る」から一番乗りで回答しよう！</span>`;
           authorListEl.appendChild(emptyRow);
         } else {
           rankings.forEach(item => {
-            const isMine = currentUser && item.author === currentUser;
+            const isMine = isMyItem(item);
             const canDelete = isAdmin() || isMine;
             const isUnlocked = isTierUnlocked(item);
 
@@ -1044,12 +1481,10 @@
             `;
 
             row.querySelector('.player-link').addEventListener('click', () => openPlayerMyPage(item.author));
-
             row.querySelector('.btn-quiz').addEventListener('click', () => {
               history.replaceState(null, '', `?quiz=${item.id}`);
               openEditorMode('quiz', item);
             });
-
             row.querySelector('.btn-rank').addEventListener('click', () => openRankingModal(item));
 
             const viewBtn = row.querySelector('.btn-view');
@@ -1073,36 +1508,49 @@
       });
     }
 
-    function renderMyScores() {
+    function renderMyScores(scopedTiers) {
       const summary = document.getElementById('my-scores-summary');
       const box = document.getElementById('my-scores-list');
-      if (!currentUser) {
+      if (!publicName) {
         summary.innerHTML = '';
         box.textContent = '名前でログインすると戦績が表示されます。';
         return;
       }
 
-      const stats = calcPlayerStats(currentUser);
+      // 全体名と界隈名の両方の記録を合算して自分の戦績を表示
+      const myNames = new Set([publicName, commName].filter(Boolean));
+      const visibleIds = new Set(scopedTiers.map(t => t.id));
+      const myScores = allScores.filter(s => myNames.has(s.player_name) && visibleIds.has(s.tier_list_id));
+      const bestByQuiz = new Map();
+      myScores.forEach(s => {
+        const prev = bestByQuiz.get(s.tier_list_id);
+        if (!prev || s.score > prev.score || (s.score === prev.score && s.attempts < prev.attempts)) {
+          bestByQuiz.set(s.tier_list_id, s);
+        }
+      });
+      const bestList = Array.from(bestByQuiz.values());
+      const totalScore = bestList.reduce((sum, r) => sum + (r.score || 0), 0);
+
       summary.innerHTML = `
         <div class="stat-row">
           <div class="stat-box">
             <div class="stat-label">あなたの合計スコア</div>
-            <div class="stat-value">${stats.totalScore} pt</div>
+            <div class="stat-value">${totalScore} pt</div>
           </div>
           <div class="stat-box">
             <div class="stat-label">クリア済みクイズ</div>
-            <div class="stat-value">${stats.bestList.length} 問</div>
+            <div class="stat-value">${bestList.length} 問</div>
           </div>
         </div>
       `;
 
-      if (stats.bestList.length === 0) {
+      if (bestList.length === 0) {
         box.textContent = 'まだクイズのクリア記録がありません。';
         return;
       }
-      const itemMap = Object.fromEntries(allTierLists.map(t => [t.id, t]));
+      const itemMap = Object.fromEntries(scopedTiers.map(t => [t.id, t]));
       let html = '<table><tr><th>お題（作成者）</th><th>ベストスコア</th><th>試行回数</th></tr>';
-      stats.bestList
+      bestList
         .sort((a, b) => b.score - a.score)
         .forEach(r => {
           const t = itemMap[r.tier_list_id];
@@ -1126,7 +1574,7 @@
     document.getElementById('tab-mine').addEventListener('click', () => setActiveTab('mine'));
 
     // ============================================================
-    // ティア表ボード・キャラ登録・保存（上書き時は確認＆スコアリセット）
+    // ティア表ボード・キャラ登録・保存
     // ============================================================
     function buildBoard() {
       const board = document.getElementById('tier-board');
@@ -1225,21 +1673,22 @@
 
     document.getElementById('save-btn').addEventListener('click', async () => {
       const title = document.getElementById('tier-title').value.trim() || '無題のティア表';
-      const author = document.getElementById('tier-author').value.trim() || currentUser || '名無し';
+      const scope = document.getElementById('tier-scope-select').value || 'public';
+      const author = document.getElementById('tier-author').value.trim() || getMyNameForScope(scope);
       const data = getCurrentPlacement();
       const placedCount = Object.values(data).flat().length;
       if (placedCount === 0) {
         alert('S〜Dの表に1体以上キャラを並べてから保存してください。（お題だけ公開したい場合は紫のボタンを使ってください）');
         return;
       }
+      data._community = scope;
 
       const { data: candidates } = await sb.from('tier_lists').select('*').eq('title', title).eq('author', author);
-      const existing = (candidates || []).find(item => !isTemplateOnly(item));
+      const existing = (candidates || []).find(item => !isTemplateOnly(item) && getItemCommunity(item) === scope);
 
       let savedItem, saveError, isOverwrite = false, resetCount = 0;
 
       if (existing) {
-        // 既存のスコア件数を確認して、上書き確認ダイアログを表示
         const { count } = await sb
           .from('quiz_scores')
           .select('*', { count: 'exact', head: true })
@@ -1288,16 +1737,17 @@
     document.getElementById('save-template-btn').addEventListener('click', async () => {
       const title = document.getElementById('tier-title').value.trim();
       if (!title) { alert('お題の名前を入力してください（例：神台ランキング）'); return; }
-      const author = document.getElementById('tier-author').value.trim() || currentUser || '名無し';
+      const scope = document.getElementById('tier-scope-select').value || 'public';
+      const author = document.getElementById('tier-author').value.trim() || getMyNameForScope(scope);
       const allIdsOnScreen = [...new Set(Array.from(document.querySelectorAll('.char-card')).map(c => c.dataset.id))];
       if (allIdsOnScreen.length === 0) {
         alert('まずは選択肢を1つ以上追加してください。');
         return;
       }
 
-      const data = { _template_pool: allIdsOnScreen };
+      const data = { _template_pool: allIdsOnScreen, _community: scope };
       const { data: candidates } = await sb.from('tier_lists').select('*').eq('title', title);
-      const existingTpl = (candidates || []).find(isTemplateOnly);
+      const existingTpl = (candidates || []).find(item => isTemplateOnly(item) && getItemCommunity(item) === scope);
 
       let savedItem, saveError, isOverwrite = false;
       if (existingTpl) {
@@ -1385,7 +1835,7 @@
         unlockTier(currentQuizItem);
         document.getElementById('after-quiz-view-btn').style.display = 'inline-block';
 
-        const player = document.getElementById('player-name').value.trim() || currentUser || '名無しの挑戦者';
+        const player = document.getElementById('player-name').value.trim() || getMyNameForScope(getItemCommunity(currentQuizItem));
         const score = Math.max(10, Math.round(total * 100 / Math.max(1, attempts)));
         await sb.from('quiz_scores').insert([{ tier_list_id: currentQuizItem.id, player_name: player, attempts, score }]);
         await loadScoreboard();
@@ -1430,7 +1880,8 @@
     // ============================================================
     (async () => {
       updateUserUI();
-      if (!currentUser) openLoginModal();
+      if (!publicName) openLoginModal();
+      await verifyCurrentCommunitySession();
 
       const [charsRes, scoresRes] = await Promise.all([
         sb.from('characters').select('*').order('created_at', { ascending: true }),
@@ -1448,6 +1899,13 @@
       if (targetId) {
         const { data: tierData } = await sb.from('tier_lists').select('*').eq('id', targetId).single();
         if (tierData) {
+          const itemComm = getItemCommunity(tierData);
+          if (itemComm !== 'public' && itemComm !== currentCommunity && !isAdmin()) {
+            alert(`このティア表は身内界隈「${itemComm}」限定です。合言葉を入力して参加してください。`);
+            openLoginModal();
+            showHome();
+            return;
+          }
           if (templateId || isTemplateOnly(tierData)) {
             openEditorMode('template', tierData);
           } else if (tierId) {
