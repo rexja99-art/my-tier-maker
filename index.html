@@ -54,6 +54,7 @@
     button.secondary { background: #555; }
     button.quiz-btn { background: #ff006e; }
     button.template-btn { background: #8338ec; }
+    button.rank-btn { background: #f59e0b; color: #111; }
     button.danger { background: #c1121f; }
     button.toggle-on { background: #06d6a0; color: #111; }
 
@@ -83,9 +84,16 @@
     }
     .drive-title { font-weight: bold; font-size: 1.05rem; word-break: break-word; }
     .drive-meta { font-size: 0.8rem; color: #aaa; margin-top: 2px; }
-    .thumb-row { display: flex; gap: 4px; flex-wrap: wrap; }
+    .thumb-row { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
     .thumb-row img {
       width: 38px; height: 38px; object-fit: cover; border-radius: 4px; border: 1px solid #444;
+    }
+    .thumb-text {
+      width: 38px; height: 38px; border-radius: 4px; border: 1px solid #555;
+      background: linear-gradient(135deg, #2b2d42, #3a3f5c);
+      color: #fff; font-size: 9px; font-weight: bold;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; padding: 2px; overflow: hidden; line-height: 1.1; word-break: break-all;
     }
 
     /* 作成者ごとのクイズ一覧 */
@@ -118,12 +126,12 @@
     }
     .modal-box {
       background: var(--panel); padding: 20px; border-radius: 10px;
-      width: 90%; max-width: 420px; max-height: 80vh; overflow-y: auto; border: 1px solid #444;
+      width: 90%; max-width: 440px; max-height: 80vh; overflow-y: auto; border: 1px solid #444;
     }
     .picker-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
     .picker-item {
       width: 64px; height: 64px; position: relative; cursor: pointer;
-      border-radius: 4px; overflow: hidden; border: 2px solid #444;
+      border-radius: 4px; overflow: hidden; border: 2px solid #444; background: #000;
     }
     .picker-item:hover { border-color: #06d6a0; }
     .picker-item img { width: 100%; height: 100%; object-fit: cover; }
@@ -165,6 +173,17 @@
       position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.72);
       color: #fff; font-size: 10px; text-align: center; padding: 2px 1px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    /* 画像なし（文字のみ）正方形カード */
+    .text-only-card {
+      width: 100%; height: 100%;
+      background: linear-gradient(135deg, #2b2d42, #3d4466);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; padding: 5px;
+      font-size: 12px; font-weight: bold; line-height: 1.2;
+      word-break: break-word; overflow: hidden;
+      pointer-events: none;
     }
     .status { font-size: 0.85rem; color: #aaa; margin-top: 6px; }
     .share-box {
@@ -208,6 +227,17 @@
       </div>
       <p style="font-size:0.8rem; color:#aaa; margin:6px 0;">クリックしたキャラを今のランキングの未分類に追加します。</p>
       <div id="picker-grid" class="picker-grid"></div>
+    </div>
+  </div>
+
+  <!-- クイズランキング閲覧モーダル（ホーム画面から表示） -->
+  <div id="ranking-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h3 style="margin:0; font-size:1rem;" id="ranking-modal-title">🏆 クイズランキング</h3>
+        <button class="secondary" id="close-ranking-btn" style="padding:4px 8px;">閉じる</button>
+      </div>
+      <div id="ranking-modal-body" style="margin-top:10px;">読み込み中...</div>
     </div>
   </div>
 
@@ -257,12 +287,12 @@
     <div class="panel" id="upload-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
         <div style="font-size:0.85rem; color:#ccc;">
-          ① このお題の選択肢を追加（ファイル選択 または <strong>画像をコピーして Ctrl+V</strong>）
+          ① 選択肢を追加（<strong>画像なし・文字だけでもOK！</strong>／画像はファイル選択または <strong>Ctrl+V</strong>）
         </div>
         <button class="secondary" id="open-picker-btn" style="font-size:0.75rem; padding:4px 8px;">📂 過去キャラから追加</button>
       </div>
       <div class="controls">
-        <input type="text" id="char-name-input" placeholder="キャラ名（例：クリボー、SAOなど）" />
+        <input type="text" id="char-name-input" placeholder="名前（例：クリボー、SAOなど）" />
         <input type="file" id="char-file-input" accept="image/*" />
         <button id="upload-btn">追加する</button>
       </div>
@@ -342,6 +372,7 @@
 
     function isAdmin() { return currentUser === ADMIN_NAME; }
     function isTemplateOnly(item) { return Boolean(item?.data && Array.isArray(item.data._template_pool)); }
+    function hasImage(char) { return Boolean(char && char.image_url && char.image_url.trim().startsWith('http')); }
 
     function extractAllIdsFromItem(item) {
       if (!item?.data) return [];
@@ -397,6 +428,43 @@
     }
 
     // ============================================================
+    // ホーム画面からクイズランキングを表示するモーダル
+    // ============================================================
+    async function openRankingModal(item) {
+      document.getElementById('ranking-modal-title').textContent = `🏆 ${item.title}（${item.author}）のランキング`;
+      const body = document.getElementById('ranking-modal-body');
+      body.textContent = '読み込み中...';
+      document.getElementById('ranking-modal').style.display = 'flex';
+
+      const { data, error } = await sb
+        .from('quiz_scores')
+        .select('*')
+        .eq('tier_list_id', item.id)
+        .order('score', { ascending: false })
+        .order('attempts', { ascending: true })
+        .limit(30);
+
+      if (error) {
+        body.textContent = '読み込みエラー: ' + error.message;
+        return;
+      }
+      if (!data || data.length === 0) {
+        body.textContent = 'まだクリア記録がありません。クイズに挑戦して1位を狙おう！';
+        return;
+      }
+      let html = '<table><tr><th>順位</th><th>プレイヤー</th><th>ポイント</th><th>試行回数</th></tr>';
+      data.forEach((row, i) => {
+        html += `<tr><td>${i + 1}位</td><td>${row.player_name}</td><td>${row.score} pt</td><td>${row.attempts}回</td></tr>`;
+      });
+      html += '</table>';
+      body.innerHTML = html;
+    }
+
+    document.getElementById('close-ranking-btn').addEventListener('click', () => {
+      document.getElementById('ranking-modal').style.display = 'none';
+    });
+
+    // ============================================================
     // 過去キャラから追加（任意再利用）
     // ============================================================
     document.getElementById('open-picker-btn').addEventListener('click', () => {
@@ -408,7 +476,11 @@
         const item = document.createElement('div');
         item.className = 'picker-item';
         item.title = c.name;
-        item.innerHTML = `<img src="${c.image_url}" alt="${c.name}"><div class="char-name">${c.name}</div>`;
+        if (hasImage(c)) {
+          item.innerHTML = `<img src="${c.image_url}" alt="${c.name}"><div class="char-name">${c.name}</div>`;
+        } else {
+          item.innerHTML = `<div class="text-only-card">${c.name}</div>`;
+        }
         item.addEventListener('click', () => {
           document.getElementById('pool').appendChild(createCharCard(c));
           SE.drop();
@@ -620,7 +692,7 @@
     document.getElementById('go-create-btn').addEventListener('click', () => openEditorMode('create'));
 
     // ============================================================
-    // ホーム画面（お題のみテンプレートにも対応）
+    // ホーム画面
     // ============================================================
     async function loadDriveLists() {
       const { data, error } = await sb
@@ -672,14 +744,17 @@
 
       container.innerHTML = '';
       groups.forEach((items, title) => {
-        // テンプレート専用レコードと、実際のランキングレコードを分ける
         const templates = items.filter(isTemplateOnly);
         const rankings = items.filter(i => !isTemplateOnly(i));
 
-        // キャラ一覧はグループ内の全アイテムから重複なしで集める
         const allIds = [...new Set(items.flatMap(extractAllIdsFromItem))];
-        const thumbs = allIds.slice(0, 5).map(id => charMap[id]?.image_url).filter(Boolean);
+        const thumbChars = allIds.slice(0, 5).map(id => charMap[id]).filter(Boolean);
         const repForTemplate = { title, data: { _template_pool: allIds } };
+
+        const thumbHtml = thumbChars.map(c => {
+          if (hasImage(c)) return `<img src="${c.image_url}" alt="${c.name}">`;
+          return `<div class="thumb-text" title="${c.name}">${c.name}</div>`;
+        }).join('');
 
         const card = document.createElement('div');
         card.className = 'drive-card';
@@ -692,8 +767,8 @@
             <button class="template-btn btn-tpl" style="font-size:0.75rem; padding:6px 8px;">📝 自分も作る</button>
           </div>
           <div class="thumb-row">
-            ${thumbs.map(src => `<img src="${src}" alt="">`).join('')}
-            ${allIds.length > 5 ? `<span style="font-size:0.75rem; color:#aaa; align-self:center;">+${allIds.length - 5}</span>` : ''}
+            ${thumbHtml}
+            ${allIds.length > 5 ? `<span style="font-size:0.75rem; color:#aaa;">+${allIds.length - 5}</span>` : ''}
           </div>
           <div class="author-list"></div>
         `;
@@ -732,6 +807,7 @@
               <span class="author-name">👤 ${item.author}</span>
               <div class="author-btns">
                 <button class="quiz-btn btn-quiz">🎯 クイズ</button>
+                <button class="rank-btn btn-rank" title="このクイズのランキングを見る">🏆</button>
                 ${isUnlocked ? `<button class="secondary btn-view">${isMine ? '✏ 見る/編集' : '👀 見る'}</button>` : ''}
                 ${canDelete ? `<button class="danger btn-del" title="この投稿を削除">🗑</button>` : ''}
               </div>
@@ -740,6 +816,10 @@
             row.querySelector('.btn-quiz').addEventListener('click', () => {
               history.replaceState(null, '', `?quiz=${item.id}`);
               openEditorMode('quiz', item);
+            });
+
+            row.querySelector('.btn-rank').addEventListener('click', () => {
+              openRankingModal(item);
             });
 
             const viewBtn = row.querySelector('.btn-view');
@@ -802,7 +882,7 @@
     });
 
     // ============================================================
-    // ティア表ボード・キャラ登録・保存
+    // ティア表ボード・キャラ登録（画像なし文字のみ対応）・保存
     // ============================================================
     function buildBoard() {
       const board = document.getElementById('tier-board');
@@ -825,7 +905,11 @@
       const div = document.createElement('div');
       div.className = 'char-card';
       div.dataset.id = char.id;
-      div.innerHTML = `<img src="${char.image_url}" alt="${char.name}" /><div class="char-name">${char.name}</div>`;
+      if (hasImage(char)) {
+        div.innerHTML = `<img src="${char.image_url}" alt="${char.name}" /><div class="char-name">${char.name}</div>`;
+      } else {
+        div.innerHTML = `<div class="text-only-card">${char.name}</div>`;
+      }
       return div;
     }
 
@@ -853,19 +937,24 @@
       const name = nameInput.value.trim();
       const file = fileInput.files[0] || pastedFile;
 
-      if (!name || !file) {
-        status.textContent = 'キャラ名と画像（ファイル選択またはCtrl+V）の両方を用意してください。';
+      if (!name) {
+        status.textContent = '名前を入力してください（画像はなくても追加できます）。';
         return;
       }
-      status.textContent = '圧縮してアップロード中...';
-      try {
-        const blob = await compressImage(file);
-        const fileName = `${Date.now()}_${Math.random().toString(36).slice(2)}.webp`;
-        const { error: uploadError } = await sb.storage.from('character-images').upload(fileName, blob, { contentType: 'image/webp' });
-        if (uploadError) throw uploadError;
 
-        const { data: urlData } = sb.storage.from('character-images').getPublicUrl(fileName);
-        const { data: inserted, error: dbError } = await sb.from('characters').insert([{ name, image_url: urlData.publicUrl }]).select().single();
+      status.textContent = file ? '圧縮してアップロード中...' : '文字カードを追加中...';
+      try {
+        let publicUrl = '';
+        if (file) {
+          const blob = await compressImage(file);
+          const fileName = `${Date.now()}_${Math.random().toString(36).slice(2)}.webp`;
+          const { error: uploadError } = await sb.storage.from('character-images').upload(fileName, blob, { contentType: 'image/webp' });
+          if (uploadError) throw uploadError;
+          const { data: urlData } = sb.storage.from('character-images').getPublicUrl(fileName);
+          publicUrl = urlData.publicUrl;
+        }
+
+        const { data: inserted, error: dbError } = await sb.from('characters').insert([{ name, image_url: publicUrl }]).select().single();
         if (dbError) throw dbError;
 
         allCharacters.push(inserted);
@@ -890,7 +979,6 @@
       return data;
     }
 
-    // 通常のランキング保存（同お題・同作成者の通常ランキングがあれば上書き）
     document.getElementById('save-btn').addEventListener('click', async () => {
       const title = document.getElementById('tier-title').value.trim() || '無題のティア表';
       const author = document.getElementById('tier-author').value.trim() || currentUser || '名無し';
@@ -927,14 +1015,13 @@
       `;
     });
 
-    // お題（テンプレート）だけ公開
     document.getElementById('save-template-btn').addEventListener('click', async () => {
       const title = document.getElementById('tier-title').value.trim();
       if (!title) { alert('お題の名前を入力してください（例：神台ランキング）'); return; }
       const author = document.getElementById('tier-author').value.trim() || currentUser || '名無し';
       const allIdsOnScreen = [...new Set(Array.from(document.querySelectorAll('.char-card')).map(c => c.dataset.id))];
       if (allIdsOnScreen.length === 0) {
-        alert('まずは選択肢のキャラを1体以上追加してください。');
+        alert('まずは選択肢を1つ以上追加してください。');
         return;
       }
 
