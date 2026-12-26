@@ -41,7 +41,8 @@
       background: #333; padding: 6px 10px; border-radius: 20px;
       font-size: 0.85rem; cursor: pointer; border: 1px solid #555;
     }
-    .user-chip:hover { background: #444; }
+    .user-chip.admin { background: #5a189a; border-color: #c77dff; }
+    .user-chip:hover { opacity: 0.9; }
     .panel { background: var(--panel); padding: 12px; border-radius: 8px; margin-bottom: 14px; }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     input[type="text"], input[type="file"], button {
@@ -316,6 +317,8 @@
     const SUPABASE_KEY = 'sb_publishable_FY70I4NF41B7j3PMbEvprw_ZyIwon4_';
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    const ADMIN_NAME = 'administrator';
+
     const DEFAULT_TIERS = [
       { key: 'S', label: 'S', color: '#ff7f7f' },
       { key: 'A', label: 'A', color: '#ffbf7f' },
@@ -335,6 +338,10 @@
     let isCleared = false;
     let pastedFile = null;
 
+    function isAdmin() {
+      return currentUser === ADMIN_NAME;
+    }
+
     function unlockTier(id) {
       unlockedTierIds.add(id);
       localStorage.setItem('unlocked_tier_ids', JSON.stringify([...unlockedTierIds]));
@@ -345,7 +352,13 @@
     // ============================================================
     function updateUserUI() {
       const display = document.getElementById('user-display');
-      display.textContent = currentUser ? `👤 ${currentUser}` : '👤 名前でログイン';
+      if (isAdmin()) {
+        display.textContent = `👑 ${currentUser}`;
+        display.classList.add('admin');
+      } else {
+        display.textContent = currentUser ? `👤 ${currentUser}` : '👤 名前でログイン';
+        display.classList.remove('admin');
+      }
       document.getElementById('tier-author').value = currentUser;
       document.getElementById('player-name').value = currentUser;
     }
@@ -497,7 +510,7 @@
     });
 
     // ============================================================
-    // 画面切り替え（ランキングごとに選択肢を独立表示）
+    // 画面切り替え
     // ============================================================
     function showHome() {
       history.replaceState(null, '', location.pathname);
@@ -533,7 +546,6 @@
       document.getElementById('attempt-status').textContent = '試行回数: 0回';
 
       if (mode === 'create') {
-        // 新規作成：空のプールから、このランキング専用のキャラだけをアップロード
         badge.style.display = 'none';
         uploadPanel.style.display = 'block';
         savePanel.style.display = 'block';
@@ -551,7 +563,6 @@
         document.getElementById('tier-title').value = tierData.title;
         document.getElementById('tier-author').value = tierData.author;
 
-        // このランキングに含まれるキャラだけを配置
         Object.entries(tierData.data).forEach(([tierKey, ids]) => {
           const container = document.querySelector(`.tier-items[data-tier="${tierKey}"]`);
           if (!container) return;
@@ -563,13 +574,12 @@
         badge.style.display = 'inline-block';
         badge.textContent = 'お題から作成';
         badge.className = 'badge template';
-        uploadPanel.style.display = 'block'; // 追加キャラも足せる
+        uploadPanel.style.display = 'block';
         savePanel.style.display = 'block';
         quizPanel.style.display = 'none';
         document.getElementById('tier-title').value = tierData.title;
         document.getElementById('tier-author').value = currentUser;
 
-        // このランキングのキャラだけを未分類に表示
         const targetIds = [...new Set(Object.values(tierData.data).flat())];
         targetIds.forEach(id => {
           if (charMap[id]) pool.appendChild(createCharCard(charMap[id]));
@@ -600,7 +610,7 @@
     document.getElementById('go-create-btn').addEventListener('click', () => openEditorMode('create'));
 
     // ============================================================
-    // ホーム画面（誰でも削除可能 + お題ごとにグループ化）
+    // ホーム画面（administratorは全削除可能、一般は自分の投稿のみ削除可能）
     // ============================================================
     async function loadDriveLists() {
       const { data, error } = await sb
@@ -681,7 +691,8 @@
         const authorListEl = card.querySelector('.author-list');
         items.forEach(item => {
           const isMine = currentUser && item.author === currentUser;
-          const isUnlocked = isMine || unlockedTierIds.has(item.id);
+          const canDelete = isAdmin() || isMine;
+          const isUnlocked = isMine || isAdmin() || unlockedTierIds.has(item.id);
 
           const row = document.createElement('div');
           row.className = 'author-row';
@@ -690,7 +701,7 @@
             <div class="author-btns">
               <button class="quiz-btn btn-quiz">🎯 クイズ</button>
               ${isUnlocked ? `<button class="secondary btn-view">${isMine ? '✏ 見る/編集' : '👀 見る'}</button>` : ''}
-              <button class="danger btn-del" title="この投稿を削除">🗑</button>
+              ${canDelete ? `<button class="danger btn-del" title="この投稿を削除">🗑</button>` : ''}
             </div>
           `;
 
@@ -707,9 +718,12 @@
             });
           }
 
-          row.querySelector('.btn-del').addEventListener('click', () => {
-            deleteTierList(item.id, item.title, item.author);
-          });
+          const delBtn = row.querySelector('.btn-del');
+          if (delBtn) {
+            delBtn.addEventListener('click', () => {
+              deleteTierList(item.id, item.title, item.author);
+            });
+          }
 
           authorListEl.appendChild(row);
         });
@@ -1011,7 +1025,7 @@
         const { data: tierData } = await sb.from('tier_lists').select('*').eq('id', targetId).single();
         if (tierData) {
           if (tierId) {
-            const canView = (tierData.author === currentUser) || unlockedTierIds.has(tierData.id);
+            const canView = (tierData.author === currentUser) || isAdmin() || unlockedTierIds.has(tierData.id);
             openEditorMode(canView ? 'view' : 'quiz', tierData);
           }
           else if (templateId) openEditorMode('template', tierData);
