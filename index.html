@@ -192,6 +192,12 @@
     .my-comm-btn { font-size: 0.8rem; padding: 5px 10px; background: #7c3aed; }
     .my-comm-btn.active { background: #06d6a0; color: #111; }
 
+    .invite-url-box {
+      background: var(--input-bg); border: 1px solid var(--line);
+      padding: 8px; border-radius: 6px; font-size: 0.8rem; word-break: break-all;
+      margin: 6px 0; color: var(--link);
+    }
+
     .picker-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
     .picker-item {
       width: 64px; height: 64px; position: relative; cursor: pointer;
@@ -320,6 +326,17 @@
     </div>
   </div>
 
+  <!-- 界隈ページ（所属メンバー用：合言葉確認・変更・招待URL発行） -->
+  <div id="comm-page-modal" class="modal-overlay">
+    <div class="modal-box" style="max-width:480px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;" id="comm-page-title">🔒 界隈ページ</h3>
+        <button class="secondary" id="close-comm-page-btn" style="padding:4px 8px;">閉じる</button>
+      </div>
+      <div id="comm-page-body">読み込み中...</div>
+    </div>
+  </div>
+
   <!-- 管理者専用：界隈管理＆メンバー追加＆BANモーダル -->
   <div id="admin-modal" class="modal-overlay">
     <div class="modal-box">
@@ -394,6 +411,7 @@
   <header>
     <div class="header-left">
       <button id="header-home-btn" class="secondary">🏠 ホーム</button>
+      <button id="header-mypage-btn" class="secondary">📊 マイページ</button>
       <h1 id="home-logo" title="ホームに戻る">
         🏆 ティア表ドライブ
         <span id="mode-badge" class="badge" style="display:none;"></span>
@@ -401,7 +419,7 @@
     </div>
     <div class="header-right">
       <button id="admin-panel-btn" class="template-btn" style="display:none; padding:6px 10px; font-size:0.82rem;">⚙ 界隈管理</button>
-      <span id="comm-display" class="chip comm" title="クリックで身内界隈に参加・変更">🌐 界隈: 未参加</span>
+      <span id="comm-display" class="chip comm" title="クリックで界隈ページ／参加画面を開く">🌐 界隈: 未参加</span>
       <span id="user-display" class="chip" title="クリックでログイン・パスワード設定">👤 未ログイン</span>
       <select id="theme-select" title="表示テーマ切替" style="padding:6px 8px; font-size:0.82rem;">
         <option value="system">🖥 端末設定</option>
@@ -419,7 +437,7 @@
   <!-- ==================== ホーム画面 ==================== -->
   <div id="home-view">
     <div class="panel" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-      <div>全体向けは誰でも参加OK！身内用は上の「🔒 界隈」から参加・切替できます。</div>
+      <div>全体向けは誰でも参加OK！身内用は上の「🔒 界隈」から確認・招待URL発行ができます。</div>
       <button id="go-create-btn">＋ 新しいお題・ティア表を作る</button>
     </div>
 
@@ -534,6 +552,7 @@
     let publicPassHash = localStorage.getItem('tier_public_pass_hash') || '';
     let commName = localStorage.getItem('tier_comm_name') || '';
     let currentCommunity = localStorage.getItem('tier_community') || '';
+    let pendingJoinRoomId = null;
 
     let currentScopeFilter = 'both';
     let unlockedVersions = new Set(JSON.parse(localStorage.getItem('unlocked_tier_versions') || '[]'));
@@ -635,8 +654,39 @@
       return { totalScore, bestList, createdRankings };
     }
 
+    function getInviteUrl(roomId) {
+      return `${location.origin}${location.pathname}?join=${roomId}`;
+    }
+
     // ============================================================
-    // ユーザー認証＆界隈セッション確認
+    // 招待URL（?join=...）での合言葉なし参加処理
+    // ============================================================
+    async function processInviteJoin(roomId) {
+      if (!roomId || !publicName) return false;
+      const { data: room, error } = await sb.from('communities').select('*').eq('id', roomId).maybeSingle();
+      if (error || !room) {
+        alert('招待URLの界隈が見つかりませんでした。');
+        return false;
+      }
+      const banned = room.banned_users || [];
+      if (!isAdmin() && (banned.includes(publicName) || (commName && banned.includes(commName)))) {
+        alert(`界隈「${room.name}」からは利用制限（BAN）されているため参加できません。`);
+        return false;
+      }
+      const members = room.members || [];
+      if (!members.includes(publicName)) {
+        await sb.from('communities').update({ members: [...members, publicName] }).eq('id', room.id);
+      }
+      currentCommunity = room.name;
+      localStorage.setItem('tier_community', currentCommunity);
+      pendingJoinRoomId = null;
+      history.replaceState(null, '', location.pathname);
+      alert(`🔒 界隈「${room.name}」に参加しました！`);
+      return true;
+    }
+
+    // ============================================================
+    // ユーザー認証＆界隈セッション確認（所属界隈をデフォルト自動表示）
     // ============================================================
     async function verifyUserAndCommunitySession() {
       if (publicName) {
@@ -667,9 +717,23 @@
         if (!room || isBanned || (!isAdmin() && !isMember)) {
           if (isBanned) alert(`界隈「${currentCommunity}」から利用制限（BAN）されているため退出しました。`);
           leaveCommunitySilent();
-          return false;
         }
       }
+
+      // 界隈に所属していればデフォルトで自動選択（管理者にぶち込まれてもすぐ気付ける）
+      if (!currentCommunity && publicName) {
+        const myRoom = allCommunities.find(r => {
+          const banned = r.banned_users || [];
+          const members = r.members || [];
+          if (!isAdmin() && (banned.includes(publicName) || (commName && banned.includes(commName)))) return false;
+          return members.includes(publicName) || (commName && members.includes(commName));
+        });
+        if (myRoom) {
+          currentCommunity = myRoom.name;
+          localStorage.setItem('tier_community', currentCommunity);
+        }
+      }
+      updateUserUI();
       return true;
     }
 
@@ -728,6 +792,109 @@
 
     document.getElementById('tier-scope-select').addEventListener('change', syncAuthorInputByScope);
 
+    // ヘッダーの「📊 マイページ」ボタン
+    document.getElementById('header-mypage-btn').addEventListener('click', () => {
+      if (!publicName) {
+        openLoginModal();
+        return;
+      }
+      const targetName = currentCommunity ? getMyNameForScope(currentCommunity) : publicName;
+      openPlayerMyPage(targetName);
+    });
+
+    // ヘッダーの「🔒 界隈」チップ：所属中なら界隈ページを開く、未参加ならログイン・参加モーダルを開く
+    document.getElementById('comm-display').addEventListener('click', () => {
+      if (currentCommunity) openCommPageModal();
+      else openLoginModal();
+    });
+
+    // ============================================================
+    // 界隈ページモーダル（合言葉の確認・変更・招待URL・メンバー一覧）
+    // ============================================================
+    async function openCommPageModal() {
+      if (!currentCommunity) { openLoginModal(); return; }
+      document.getElementById('comm-page-title').textContent = `🔒 界隈ページ：${currentCommunity}`;
+      const body = document.getElementById('comm-page-body');
+      body.textContent = '読み込み中...';
+      document.getElementById('comm-page-modal').style.display = 'flex';
+
+      const { data: room, error } = await sb.from('communities').select('*').eq('name', currentCommunity).maybeSingle();
+      if (error || !room) {
+        body.textContent = '界隈情報の読み込みに失敗しました。';
+        return;
+      }
+
+      const inviteUrl = getInviteUrl(room.id);
+      const members = room.members || [];
+
+      body.innerHTML = `
+        <div class="section-box">
+          <div style="font-weight:bold; font-size:0.9rem; margin-bottom:6px;">🔑 現在の合言葉</div>
+          <div class="controls" style="justify-content:space-between;">
+            <code style="font-size:1.05rem; padding:4px 8px; background:var(--input-bg); border-radius:4px; border:1px solid var(--line);">${room.passcode}</code>
+            <button id="comm-page-change-pass" class="secondary" style="font-size:0.8rem;">合言葉を変更する</button>
+          </div>
+          <div style="font-size:0.75rem; color:var(--muted); margin-top:4px;">※この界隈に所属しているメンバーなら誰でも変更できます。</div>
+        </div>
+
+        <div class="section-box">
+          <div style="font-weight:bold; font-size:0.9rem; margin-bottom:4px;">🔗 界隈の招待URL（合言葉不要）</div>
+          <div style="font-size:0.78rem; color:var(--muted);">このURLから開くと合言葉なしで直接この界隈に参加できます。</div>
+          <div class="invite-url-box" id="comm-invite-url">${inviteUrl}</div>
+          <button id="copy-invite-btn" class="template-btn" style="font-size:0.8rem;">📋 招待URLをコピー</button>
+          <span id="copy-invite-msg" style="font-size:0.8rem; color:#06d6a0; margin-left:8px;"></span>
+        </div>
+
+        <div class="section-box">
+          <div style="font-weight:bold; font-size:0.9rem; margin-bottom:6px;">👥 所属メンバー（${members.length}人）</div>
+          <div style="display:flex; flex-wrap:wrap; gap:4px;">
+            ${members.length === 0 ? '<span style="font-size:0.8rem; color:var(--muted);">なし</span>' : members.map(m => `<span class="tag member">${m}</span>`).join('')}
+          </div>
+        </div>
+
+        <div class="controls" style="justify-content:space-between;">
+          <button id="comm-page-switch-btn" class="secondary" style="font-size:0.82rem;">別の界隈に切替 / 名前変更</button>
+          <button id="comm-page-leave-btn" class="secondary" style="font-size:0.82rem;">全体向けのみに戻す</button>
+        </div>
+      `;
+
+      document.getElementById('comm-page-change-pass').addEventListener('click', async () => {
+        const nextPass = prompt(`界隈「${room.name}」の新しい合言葉を入力してください：`, room.passcode);
+        if (!nextPass || !nextPass.trim()) return;
+        const { error: upErr } = await sb.from('communities').update({ passcode: nextPass.trim() }).eq('id', room.id);
+        if (upErr) { alert('変更エラー: ' + upErr.message); return; }
+        SE.hit();
+        openCommPageModal();
+      });
+
+      document.getElementById('copy-invite-btn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(inviteUrl);
+          document.getElementById('copy-invite-msg').textContent = 'コピーしました！';
+        } catch {
+          prompt('以下をコピーしてください：', inviteUrl);
+        }
+      });
+
+      document.getElementById('comm-page-switch-btn').addEventListener('click', () => {
+        document.getElementById('comm-page-modal').style.display = 'none';
+        openLoginModal();
+      });
+
+      document.getElementById('comm-page-leave-btn').addEventListener('click', () => {
+        leaveCommunitySilent();
+        document.getElementById('comm-page-modal').style.display = 'none';
+        loadDriveLists();
+      });
+    }
+
+    document.getElementById('close-comm-page-btn').addEventListener('click', () => {
+      document.getElementById('comm-page-modal').style.display = 'none';
+    });
+
+    // ============================================================
+    // ログインモーダル
+    // ============================================================
     async function openLoginModal() {
       document.getElementById('public-name-input').value = publicName;
       document.getElementById('public-pass-input').value = '';
@@ -781,7 +948,6 @@
     }
 
     document.getElementById('user-display').addEventListener('click', openLoginModal);
-    document.getElementById('comm-display').addEventListener('click', openLoginModal);
     document.getElementById('close-login-btn').addEventListener('click', () => {
       document.getElementById('login-modal').style.display = 'none';
     });
@@ -796,7 +962,7 @@
       const passHash = await hashPassword(rawPass);
 
       const { data: existing, error } = await sb.from('app_users').select('*').eq('username', name).maybeSingle();
-      if (error) { status.textContent = 'エラー（app_usersテーブルを確認してください）: ' + error.message; return; }
+      if (error) { status.textContent = 'エラー: ' + error.message; return; }
 
       if (!existing) {
         const { error: insErr } = await sb.from('app_users').insert([{ username: name, password_hash: passHash }]);
@@ -822,15 +988,29 @@
       localStorage.setItem('tier_public_pass_hash', publicPassHash);
       document.getElementById('change-pass-btn').style.display = 'inline-block';
 
+      if (pendingJoinRoomId) {
+        await processInviteJoin(pendingJoinRoomId);
+      }
       await verifyUserAndCommunitySession();
-      updateUserUI();
       renderMyCommunitiesInModal();
-      renderCurrentHomeTab();
+      loadDriveLists();
     });
 
+    // パスワード変更／解除（現在のパスワードを必須確認）
     document.getElementById('change-pass-btn').addEventListener('click', async () => {
       if (!publicName) return;
-      const nextPass = prompt(`「${publicName}」の新しいパスワードを入力してください。\n（空欄でOKを押すとパスワードなしに解除されます）`);
+      const { data: userRow } = await sb.from('app_users').select('*').eq('username', publicName).maybeSingle();
+      if (userRow && userRow.password_hash) {
+        const currentInput = prompt(`本人確認のため、「${publicName}」の【現在のパスワード】を入力してください：`);
+        if (currentInput === null) return;
+        const currentInputHash = await hashPassword(currentInput);
+        if (currentInputHash !== userRow.password_hash) {
+          alert('❌ 現在のパスワードが一致しません。変更を中止しました。');
+          return;
+        }
+      }
+
+      const nextPass = prompt(`「${publicName}」の【新しいパスワード】を入力してください。\n（空欄でOKを押すとパスワードなしに解除されます）`);
       if (nextPass === null) return;
       const nextHash = await hashPassword(nextPass);
       const { error } = await sb.from('app_users').upsert([{ username: publicName, password_hash: nextHash }]);
@@ -967,13 +1147,15 @@
         div.className = 'section-box';
         const members = room.members || [];
         const banned = room.banned_users || [];
+        const inviteUrl = getInviteUrl(room.id);
         div.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
             <div>
               <strong>🔒 ${room.name}</strong>
               <span style="font-size:0.8rem; color:var(--muted); margin-left:6px;">合言葉: <code>${room.passcode}</code></span>
             </div>
             <div class="controls">
+              <button class="template-btn btn-copy-invite" style="font-size:0.75rem; padding:4px 8px;">🔗 招待URL</button>
               <button class="secondary btn-change-pass" style="font-size:0.75rem; padding:4px 8px;">合言葉変更</button>
               <button class="danger btn-del-room" style="font-size:0.75rem; padding:4px 8px;">部屋削除</button>
             </div>
@@ -997,6 +1179,15 @@
             <button class="danger btn-add-ban" style="font-size:0.75rem; padding:5px 8px;">BAN追加</button>
           </div>
         `;
+
+        div.querySelector('.btn-copy-invite').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(inviteUrl);
+            alert(`「${room.name}」の招待URLをコピーしました！`);
+          } catch {
+            prompt('招待URL：', inviteUrl);
+          }
+        });
 
         const memberListEl = div.querySelector('.member-list');
         members.forEach(u => {
@@ -2082,9 +2273,24 @@
     // 初期化
     // ============================================================
     (async () => {
+      const params = new URLSearchParams(location.search);
+      const joinId = params.get('join');
+      if (joinId) pendingJoinRoomId = joinId;
+
       updateUserUI();
       await verifyUserAndCommunitySession();
-      if (!publicName) openLoginModal();
+
+      if (pendingJoinRoomId) {
+        if (publicName) {
+          await processInviteJoin(pendingJoinRoomId);
+          await verifyUserAndCommunitySession();
+        } else {
+          openLoginModal();
+          document.getElementById('login-status').textContent = '招待URLからアクセスしました！先にユーザー名でログインすると自動で界隈に参加します。';
+        }
+      } else if (!publicName) {
+        openLoginModal();
+      }
 
       const [charsRes, scoresRes] = await Promise.all([
         sb.from('characters').select('*').order('created_at', { ascending: true }),
@@ -2093,7 +2299,6 @@
       allCharacters = charsRes.data || [];
       allScores = scoresRes.data || [];
 
-      const params = new URLSearchParams(location.search);
       const tierId = params.get('tier');
       const templateId = params.get('template');
       const quizId = params.get('quiz');
