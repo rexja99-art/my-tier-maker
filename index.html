@@ -167,6 +167,15 @@
     .stat-label { font-size: 0.75rem; color: var(--muted); }
     .stat-value { font-size: 1.25rem; font-weight: bold; color: #059669; margin-top: 2px; }
 
+    /* ストレージバー */
+    .storage-bar-bg {
+      width: 100%; height: 10px; background: var(--input-bg);
+      border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 6px 0;
+    }
+    .storage-bar-fill {
+      height: 100%; background: #06d6a0; width: 0%; transition: width 0.3s;
+    }
+
     /* モーダル */
     .modal-overlay {
       position: fixed; inset: 0; background: rgba(0,0,0,0.75);
@@ -245,6 +254,19 @@
       color: #fff; font-size: 10px; text-align: center; padding: 2px 1px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
+    /* キャラ削除×ボタン（編集可能モードのみ表示） */
+    .char-del-btn {
+      display: none;
+      position: absolute; top: 2px; right: 2px;
+      width: 18px; height: 18px; padding: 0;
+      background: rgba(193, 18, 31, 0.9); color: #fff;
+      border: none; border-radius: 50%;
+      font-size: 11px; line-height: 18px; text-align: center;
+      cursor: pointer; z-index: 5;
+    }
+    .char-del-btn:hover { background: #ff0000; }
+    #editor-view.edit-mode .char-del-btn { display: block; }
+
     .text-only-card {
       width: 100%; height: 100%;
       background: linear-gradient(135deg, #2b2d42, #3d4466);
@@ -281,7 +303,6 @@
         <button class="secondary" id="close-login-btn" style="padding:4px 8px;">閉じる</button>
       </div>
 
-      <!-- 1. 全体ログイン / 新規登録 -->
       <div class="section-box">
         <div style="font-weight:bold; font-size:0.9rem; margin-bottom:4px;">🌐 アカウント（全体向けの名前）</div>
         <div style="font-size:0.78rem; color:var(--muted); margin-bottom:8px;">
@@ -303,12 +324,9 @@
         </div>
       </div>
 
-      <!-- 2. 所属済みの界隈（パス不要でワンクリック） -->
       <div class="section-box" id="my-comms-box" style="display:none;">
         <div style="font-weight:bold; font-size:0.9rem; margin-bottom:4px;">🔒 所属している界隈（パス不要）</div>
-        <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">
-          クリックですぐに切り替えられます。
-        </div>
+        <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">クリックですぐに切り替えられます。</div>
         <div id="my-comm-list" class="my-comm-list"></div>
         <div style="margin-top:8px;">
           <input type="text" id="comm-name-input" maxlength="50" placeholder="界隈内で使う名前（任意・50文字まで。全体には非公開）" style="width:100%;" />
@@ -319,7 +337,6 @@
         </div>
       </div>
 
-      <!-- 3. 合言葉で新しい界隈に参加 -->
       <div class="section-box">
         <div style="font-weight:bold; font-size:0.9rem; margin-bottom:4px;">🔑 合言葉で新しい界隈に参加</div>
         <div style="font-size:0.78rem; color:var(--muted); margin-bottom:8px;">
@@ -346,12 +363,25 @@
     </div>
   </div>
 
-  <!-- 管理者専用：界隈管理＆全登録ユーザー一覧モーダル -->
+  <!-- 管理者専用：ストレージ容量＆界隈＆全ユーザー管理モーダル -->
   <div id="admin-modal" class="modal-overlay">
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h3 style="margin:0;">👑 管理者：界隈・全ユーザー管理</h3>
+        <h3 style="margin:0;">👑 管理者：容量・界隈・全ユーザー管理</h3>
         <button class="secondary" id="close-admin-btn" style="padding:4px 8px;">閉じる</button>
+      </div>
+
+      <!-- ストレージ容量・不要削除・再圧縮 -->
+      <div class="section-box">
+        <div style="font-weight:bold; font-size:0.95rem; margin-bottom:4px;">📦 ドライブ（ストレージ）容量＆お掃除</div>
+        <div id="storage-stats-text" style="font-size:0.82rem; color:var(--muted);">計測中...</div>
+        <div class="storage-bar-bg"><div id="storage-bar-fill" class="storage-bar-fill"></div></div>
+        <div id="unused-stats-text" style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;"></div>
+        <div class="controls">
+          <button id="clean-unused-btn" class="danger" style="font-size:0.78rem; padding:6px 10px;">🧹 未使用の画像・キャラを一括削除</button>
+          <button id="recompress-all-btn" class="secondary" style="font-size:0.78rem; padding:6px 10px;">🗜 既存画像をさらに圧縮</button>
+        </div>
+        <div id="storage-action-status" class="status" style="margin-top:6px;"></div>
       </div>
 
       <div class="section-box">
@@ -432,7 +462,7 @@
       </h1>
     </div>
     <div class="header-right">
-      <button id="admin-panel-btn" class="template-btn" style="display:none; padding:6px 10px; font-size:0.82rem;">⚙ 界隈・ユーザー管理</button>
+      <button id="admin-panel-btn" class="template-btn" style="display:none; padding:6px 10px; font-size:0.82rem;">⚙ 界隈・容量管理</button>
       <span id="comm-display" class="chip comm" title="クリックで界隈ページ／参加画面を開く">🌐 界隈: 未参加</span>
       <span id="user-display" class="chip" title="クリックでログイン・名前変更・パスワード設定">👤 未ログイン</span>
       <select id="theme-select" title="表示テーマ切替" style="padding:6px 8px; font-size:0.82rem;">
@@ -491,7 +521,7 @@
     <div class="panel" id="upload-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
         <div style="font-size:0.85rem; color:var(--muted);">
-          ① 選択肢を追加（<strong>画像なし・文字だけでもOK！</strong>／画像はファイル選択または <strong>Ctrl+V</strong>）
+          ① 選択肢を追加（<strong>画像なし・文字だけでもOK！</strong>／間違えたらカード右上の <strong>×</strong> で削除できます）
         </div>
         <button class="secondary" id="open-picker-btn" style="font-size:0.75rem; padding:4px 8px;">📂 過去キャラから追加</button>
       </div>
@@ -554,6 +584,7 @@
 
     const ADMIN_NAME = 'administrator';
     const MAX_NAME_LEN = 50;
+    const FREE_STORAGE_BYTES = 1024 * 1024 * 1024; // Supabase無料枠 1GB
 
     const DEFAULT_TIERS = [
       { key: 'S', label: 'S', color: '#ff7f7f' },
@@ -583,12 +614,9 @@
     let pastedFile = null;
     let moveScopeTarget = null;
 
-    // ============================================================
-    // 名前バリデーション（50文字まで・改行/制御文字を禁止）
-    // ============================================================
+    // 名前バリデーション（50文字まで・改行/制御文字禁止）
     function validateName(raw, label = '名前', allowEmpty = false) {
       if (typeof raw !== 'string') return { ok: false, error: `${label}を入力してください。` };
-      // 改行・タブ・制御文字・ゼロ幅文字をブロック
       if (/[\r\n\t\x00-\x1f\x7f\u200B-\u200D\uFEFF]/.test(raw)) {
         return { ok: false, error: `${label}に改行や制御文字は使用できません。` };
       }
@@ -601,6 +629,11 @@
         return { ok: false, error: `${label}は${MAX_NAME_LEN}文字以内で入力してください。` };
       }
       return { ok: true, value: trimmed };
+    }
+
+    function extractStorageFileName(url) {
+      if (!url || !url.includes('/character-images/')) return null;
+      return decodeURIComponent(url.split('/character-images/')[1].split('?')[0]);
     }
 
     // テーマ管理
@@ -1028,7 +1061,6 @@
       loadDriveLists();
     }
 
-    // ログイン
     document.getElementById('login-existing-btn').addEventListener('click', async () => {
       const v = validateName(document.getElementById('public-name-input').value, 'ユーザー名');
       const status = document.getElementById('login-status');
@@ -1051,7 +1083,6 @@
       await completeLoginSuccess(name, existing.password_hash || '', `「${name}」でログインしました！`);
     });
 
-    // 新規登録（重複ブロック＆50文字/改行チェック）
     document.getElementById('register-new-btn').addEventListener('click', async () => {
       const v = validateName(document.getElementById('public-name-input').value, 'ユーザー名');
       const status = document.getElementById('login-status');
@@ -1079,7 +1110,6 @@
       await completeLoginSuccess(name, passHash, msg);
     });
 
-    // 名前変更（投稿・スコア・界隈メンバーをすべて引き継ぐ）
     document.getElementById('rename-user-btn').addEventListener('click', async () => {
       if (!publicName || isAdmin()) return;
       const oldName = publicName;
@@ -1109,11 +1139,9 @@
       const status = document.getElementById('login-status');
       status.textContent = '名前を変更してデータを引き継ぎ中...';
 
-      // app_users 更新
       const { error: upUserErr } = await sb.from('app_users').update({ username: newName }).eq('username', oldName);
       if (upUserErr) { alert('名前変更エラー: ' + upUserErr.message); return; }
 
-      // 投稿・スコア・界隈メンバーを引き継ぎ
       await Promise.all([
         sb.from('tier_lists').update({ author: newName }).eq('author', oldName),
         sb.from('quiz_scores').update({ player_name: newName }).eq('player_name', oldName)
@@ -1145,7 +1173,6 @@
       await loadDriveLists();
     });
 
-    // パスワード変更／解除
     document.getElementById('change-pass-btn').addEventListener('click', async () => {
       if (!publicName) return;
       const inputName = document.getElementById('public-name-input').value.trim();
@@ -1311,12 +1338,119 @@
     });
 
     // ============================================================
+    // 管理者専用：ストレージ容量チェック・不要削除・既存画像再圧縮
+    // ============================================================
+    async function renderStorageStats() {
+      const statsEl = document.getElementById('storage-stats-text');
+      const barFill = document.getElementById('storage-bar-fill');
+      const unusedEl = document.getElementById('unused-stats-text');
+      const actionStatus = document.getElementById('storage-action-status');
+      statsEl.textContent = '容量を計測中...';
+      actionStatus.textContent = '';
+
+      const [filesRes, tiersRes, charsRes] = await Promise.all([
+        sb.storage.from('character-images').list('', { limit: 1000 }),
+        sb.from('tier_lists').select('*'),
+        sb.from('characters').select('*')
+      ]);
+
+      const files = (filesRes.data || []).filter(f => f.name && f.id);
+      const tiers = tiersRes.data || [];
+      const chars = charsRes.data || [];
+      allTierLists = tiers;
+      allCharacters = chars;
+
+      const totalBytes = files.reduce((sum, f) => sum + (f.metadata?.size || 0), 0);
+      const usedMB = (totalBytes / (1024 * 1024)).toFixed(2);
+      const remainMB = Math.max(0, (FREE_STORAGE_BYTES - totalBytes) / (1024 * 1024)).toFixed(2);
+      const pct = Math.min(100, (totalBytes / FREE_STORAGE_BYTES) * 100);
+
+      statsEl.innerHTML = `使用中: <strong>${usedMB} MB</strong> / 1,024 MB（残り: <strong>${remainMB} MB</strong> ・ 画像 ${files.length}件）`;
+      barFill.style.width = `${Math.max(pct, files.length > 0 ? 1 : 0)}%`;
+      barFill.style.background = pct > 80 ? '#c1121f' : (pct > 50 ? '#f59e0b' : '#06d6a0');
+
+      // 未使用キャラ＆孤立ファイルの算出
+      const usedCharIds = new Set(tiers.flatMap(extractAllIdsFromItem));
+      const unusedChars = chars.filter(c => !usedCharIds.has(c.id));
+      const usedFileNames = new Set(
+        chars.filter(c => usedCharIds.has(c.id)).map(c => extractStorageFileName(c.image_url)).filter(Boolean)
+      );
+      const orphanFiles = files.filter(f => !usedFileNames.has(f.name));
+      const orphanBytes = orphanFiles.reduce((sum, f) => sum + (f.metadata?.size || 0), 0);
+      const orphanKB = (orphanBytes / 1024).toFixed(1);
+
+      unusedEl.textContent = `どのティア表にも使われていない不要データ：キャラ ${unusedChars.length}件 ／ 不要画像 ${orphanFiles.length}件（約 ${orphanKB} KB）`;
+      return { files, unusedChars, orphanFiles };
+    }
+
+    // 未使用のキャラ＆画像を一括削除
+    document.getElementById('clean-unused-btn').addEventListener('click', async () => {
+      if (!isAdmin()) return;
+      const status = document.getElementById('storage-action-status');
+      const { unusedChars, orphanFiles } = await renderStorageStats();
+
+      if (unusedChars.length === 0 && orphanFiles.length === 0) {
+        status.textContent = '削除できる不要データはありませんでした。';
+        return;
+      }
+      if (!confirm(`未使用キャラ ${unusedChars.length}件 と 不要画像 ${orphanFiles.length}件 を完全に削除しますか？`)) return;
+
+      status.textContent = '不要データを削除中...';
+      if (orphanFiles.length > 0) {
+        const names = orphanFiles.map(f => f.name);
+        await sb.storage.from('character-images').remove(names);
+      }
+      if (unusedChars.length > 0) {
+        const ids = unusedChars.map(c => c.id);
+        await sb.from('characters').delete().in('id', ids);
+      }
+      SE.miss();
+      await renderStorageStats();
+      status.textContent = `✅ 削除完了！（キャラ ${unusedChars.length}件・画像 ${orphanFiles.length}件 を整理しました）`;
+    });
+
+    // 既存画像をさらに圧縮（150px / WebP 60%）
+    document.getElementById('recompress-all-btn').addEventListener('click', async () => {
+      if (!isAdmin()) return;
+      const status = document.getElementById('storage-action-status');
+      const { files } = await renderStorageStats();
+      const targetFiles = files.filter(f => (f.metadata?.size || 0) > 8 * 1024); // 8KB以上の画像を対象
+
+      if (targetFiles.length === 0) {
+        status.textContent = 'すでにすべての画像が十分に軽量化されています（8KB以下）。';
+        return;
+      }
+      if (!confirm(`8KB以上の画像 ${targetFiles.length}件 をさらに圧縮（150px / WebP 60%）して上書きしますか？`)) return;
+
+      let done = 0, savedBytes = 0;
+      for (const f of targetFiles) {
+        done++;
+        status.textContent = `圧縮中... (${done} / ${targetFiles.length})`;
+        try {
+          const { data: blob } = await sb.storage.from('character-images').download(f.name);
+          if (!blob) continue;
+          const compressed = await compressImage(blob, 150, 0.6);
+          if (compressed && compressed.size < blob.size) {
+            const { error } = await sb.storage.from('character-images').upload(f.name, compressed, {
+              contentType: 'image/webp',
+              upsert: true
+            });
+            if (!error) savedBytes += (blob.size - compressed.size);
+          }
+        } catch (e) { /* skip error */ }
+      }
+      SE.hit();
+      await renderStorageStats();
+      status.textContent = `✅ 圧縮完了！合計約 ${(savedBytes / 1024).toFixed(1)} KB を削減しました。`;
+    });
+
+    // ============================================================
     // 管理者専用：界隈管理 ＆ 全登録ユーザー一覧
     // ============================================================
     async function openAdminModal() {
       if (!isAdmin()) return;
       document.getElementById('admin-modal').style.display = 'flex';
-      await Promise.all([renderAdminRooms(), renderAdminUsers()]);
+      await Promise.all([renderStorageStats(), renderAdminRooms(), renderAdminUsers()]);
     }
 
     async function renderAdminUsers() {
@@ -1805,13 +1939,15 @@
       history.replaceState(null, '', location.pathname);
       document.getElementById('home-view').style.display = 'block';
       document.getElementById('editor-view').style.display = 'none';
+      document.getElementById('editor-view').classList.remove('edit-mode');
       document.getElementById('mode-badge').style.display = 'none';
       loadDriveLists();
     }
 
     function openEditorMode(mode, tierData = null) {
+      const editorView = document.getElementById('editor-view');
       document.getElementById('home-view').style.display = 'none';
-      document.getElementById('editor-view').style.display = 'block';
+      editorView.style.display = 'block';
       document.getElementById('share-box').style.display = 'none';
       document.getElementById('quiz-result').style.display = 'none';
       document.getElementById('after-quiz-view-btn').style.display = 'none';
@@ -1836,6 +1972,7 @@
       document.getElementById('attempt-status').textContent = '試行回数: 0回';
 
       if (mode === 'create') {
+        editorView.classList.add('edit-mode');
         badge.style.display = 'none';
         uploadPanel.style.display = 'block';
         savePanel.style.display = 'block';
@@ -1845,6 +1982,7 @@
         syncAuthorInputByScope();
       } else if (mode === 'view' && tierData) {
         const isMine = isMyItem(tierData);
+        editorView.classList.toggle('edit-mode', isMine);
         badge.style.display = 'inline-block';
         badge.textContent = isMine ? '閲覧・編集モード' : '閲覧モード';
         badge.className = 'badge';
@@ -1865,6 +2003,7 @@
           });
         });
       } else if (mode === 'template' && tierData) {
+        editorView.classList.add('edit-mode');
         badge.style.display = 'inline-block';
         badge.textContent = 'お題から作成';
         badge.className = 'badge template';
@@ -1881,6 +2020,7 @@
           if (charMap[id]) pool.appendChild(createCharCard(charMap[id]));
         });
       } else if (mode === 'quiz' && tierData) {
+        editorView.classList.remove('edit-mode');
         currentQuizItem = tierData;
         quizAnswerData = tierData.data;
         badge.style.display = 'inline-block';
@@ -2221,7 +2361,7 @@
     document.getElementById('tab-mine').addEventListener('click', () => setActiveTab('mine'));
 
     // ============================================================
-    // ティア表ボード・キャラ登録・保存
+    // ティア表ボード・キャラ登録・カード削除（×）・保存
     // ============================================================
     function buildBoard() {
       const board = document.getElementById('tier-board');
@@ -2236,8 +2376,25 @@
         board.appendChild(row);
       });
       document.querySelectorAll('.tier-items, #pool').forEach(el => {
-        new Sortable(el, { group: 'shared', animation: 150, onEnd: () => SE.drop() });
+        new Sortable(el, { group: 'shared', animation: 150, filter: '.char-del-btn', onEnd: () => SE.drop() });
       });
+    }
+
+    async function handleDeleteCharCard(char, cardEl) {
+      const usedElsewhere = allTierLists.some(t => extractAllIdsFromItem(t).includes(char.id));
+      if (!usedElsewhere) {
+        if (!confirm(`「${char.name}」を削除しますか？\n（他のティア表で使われていないため、画像データも完全に削除されます）`)) return;
+        cardEl.remove();
+        const fileName = extractStorageFileName(char.image_url);
+        if (fileName) await sb.storage.from('character-images').remove([fileName]);
+        await sb.from('characters').delete().eq('id', char.id);
+        allCharacters = allCharacters.filter(c => c.id !== char.id);
+        SE.miss();
+      } else {
+        if (!confirm(`「${char.name}」をこのティア表から外しますか？\n（他のティア表で使われているため、画像データ本体は残ります）`)) return;
+        cardEl.remove();
+        SE.drop();
+      }
     }
 
     function createCharCard(char) {
@@ -2245,14 +2402,18 @@
       div.className = 'char-card';
       div.dataset.id = char.id;
       if (hasImage(char)) {
-        div.innerHTML = `<img src="${char.image_url}" alt="${char.name}" /><div class="char-name">${char.name}</div>`;
+        div.innerHTML = `<img src="${char.image_url}" alt="${char.name}" /><div class="char-name">${char.name}</div><button class="char-del-btn" title="削除">×</button>`;
       } else {
-        div.innerHTML = `<div class="text-only-card">${char.name}</div>`;
+        div.innerHTML = `<div class="text-only-card">${char.name}</div><button class="char-del-btn" title="削除">×</button>`;
       }
+      div.querySelector('.char-del-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleDeleteCharCard(char, div);
+      });
       return div;
     }
 
-    function compressImage(file, maxSize = 200) {
+    function compressImage(file, maxSize = 160, quality = 0.7) {
       return new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => {
@@ -2262,7 +2423,7 @@
           else { if (h > maxSize) { w = Math.round(w * maxSize / h); h = maxSize; } }
           canvas.width = w; canvas.height = h;
           canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          canvas.toBlob(blob => resolve(blob), 'image/webp', 0.8);
+          canvas.toBlob(blob => resolve(blob), 'image/webp', quality);
         };
         img.onerror = reject;
         img.src = URL.createObjectURL(file);
