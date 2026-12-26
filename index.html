@@ -33,7 +33,8 @@
     .badge {
       font-size: 0.75rem; background: #ff006e; padding: 3px 8px; border-radius: 4px;
     }
-    .sound-controls { display: flex; gap: 6px; }
+    .badge.template { background: #8338ec; }
+    .sound-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .panel {
       background: var(--panel);
       padding: 12px;
@@ -65,6 +66,26 @@
     button.quiz-btn { background: #ff006e; }
     button.danger { background: #c1121f; }
     button.toggle-on { background: #06d6a0; color: #111; }
+
+    /* ペーストプレビュー */
+    #paste-preview-box {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 6px 10px;
+      background: #18181c;
+      border: 1px solid #06d6a0;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+    #paste-preview-img {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 4px;
+      border: 1px solid #555;
+    }
 
     /* ティア表本体 */
     #tier-board {
@@ -155,6 +176,7 @@
       font-size: 0.85rem;
       word-break: break-all;
       display: none;
+      line-height: 1.7;
     }
     .share-box a { color: #61dafb; }
     .quiz-result {
@@ -189,24 +211,37 @@
 </head>
 <body>
 
+  <!-- 自作BGM用オーディオ（リポジトリ直下の bgm.mp3 を再生） -->
+  <audio id="bgm-audio" src="./bgm.mp3" loop preload="auto"></audio>
+
   <header>
     <h1>
       TierMaker風 ティア表
-      <span id="mode-badge" class="badge" style="display:none;">クイズバトル</span>
+      <span id="mode-badge" class="badge" style="display:none;"></span>
     </h1>
     <div class="sound-controls">
       <button id="se-toggle" class="toggle-on">SE: ON</button>
       <button id="bgm-toggle" class="secondary">BGM: OFF</button>
+      <label style="font-size:0.8rem; color:#ccc;">
+        音量 <input type="range" id="bgm-volume" min="0" max="1" step="0.05" value="0.4" style="width:70px; vertical-align:middle;">
+      </label>
     </div>
   </header>
 
   <!-- キャラ登録パネル -->
   <div class="panel" id="upload-panel">
-    <div style="font-size:0.85rem; margin-bottom:6px; color:#ccc;">① キャラを登録（自動圧縮して永久保存）</div>
+    <div style="font-size:0.85rem; margin-bottom:6px; color:#ccc;">
+      ① キャラを登録（ファイル選択 または <strong>画像をコピーして Ctrl+V で貼り付け</strong>）
+    </div>
     <div class="controls">
       <input type="text" id="char-name-input" placeholder="キャラ名（例：カービィ）" />
       <input type="file" id="char-file-input" accept="image/*" />
       <button id="upload-btn">追加する</button>
+    </div>
+    <div id="paste-preview-box">
+      <img id="paste-preview-img" src="" alt="preview" />
+      <span>クリップボードの画像をセットしました！</span>
+      <button class="secondary" id="clear-paste-btn" style="padding:4px 8px; font-size:0.75rem;">解除</button>
     </div>
     <div class="status" id="upload-status"></div>
   </div>
@@ -231,7 +266,7 @@
     <div class="share-box" id="share-box"></div>
   </div>
 
-  <!-- クイズバトルパネル（ヒット＆ブロー式 + 多人数ポイント戦） -->
+  <!-- クイズバトルパネル -->
   <div class="panel" id="quiz-panel" style="display:none;">
     <div style="margin-bottom:8px; font-weight:bold;" id="quiz-info"></div>
     <div class="controls" style="margin-bottom:8px;">
@@ -266,15 +301,17 @@
     let quizAnswerData = null;
     let attempts = 0;
     let isCleared = false;
+    let pastedFile = null;
 
     // ============================================================
-    // Web Audio API サウンド（外部ファイル不要でSEとBGMを鳴らす）
+    // サウンド（効果音はWeb Audio API、BGMは自作bgm.mp3）
     // ============================================================
     let audioCtx = null;
     let seEnabled = true;
-    let bgmEnabled = false;
-    let bgmTimer = null;
-    let bgmStep = 0;
+    const bgmAudio = document.getElementById('bgm-audio');
+    const bgmToggle = document.getElementById('bgm-toggle');
+    const bgmVolume = document.getElementById('bgm-volume');
+    bgmAudio.volume = parseFloat(bgmVolume.value);
 
     function getAudioCtx() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -306,34 +343,25 @@
       }
     };
 
-    const BGM_NOTES = [261.6, 329.6, 392.0, 329.6, 293.7, 349.2, 440.0, 392.0];
-    function toggleBGM() {
-      bgmEnabled = !bgmEnabled;
-      const btn = document.getElementById('bgm-toggle');
-      if (bgmEnabled) {
-        getAudioCtx();
-        btn.textContent = 'BGM: ON';
-        btn.className = 'toggle-on';
-        bgmTimer = setInterval(() => {
-          const ctx = getAudioCtx();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(BGM_NOTES[bgmStep % BGM_NOTES.length], ctx.currentTime);
-          gain.gain.setValueAtTime(0.025, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.3);
-          bgmStep++;
-        }, 350);
+    bgmToggle.addEventListener('click', async () => {
+      if (bgmAudio.paused) {
+        try {
+          await bgmAudio.play();
+          bgmToggle.textContent = 'BGM: ON';
+          bgmToggle.className = 'toggle-on';
+        } catch (err) {
+          alert('bgm.mp3 の再生に失敗しました。GitHubリポジトリに bgm.mp3 がアップロードされているか確認してください。');
+        }
       } else {
-        clearInterval(bgmTimer);
-        btn.textContent = 'BGM: OFF';
-        btn.className = 'secondary';
+        bgmAudio.pause();
+        bgmToggle.textContent = 'BGM: OFF';
+        bgmToggle.className = 'secondary';
       }
-    }
+    });
+
+    bgmVolume.addEventListener('input', () => {
+      bgmAudio.volume = parseFloat(bgmVolume.value);
+    });
 
     document.getElementById('se-toggle').addEventListener('click', () => {
       seEnabled = !seEnabled;
@@ -341,7 +369,35 @@
       btn.textContent = seEnabled ? 'SE: ON' : 'SE: OFF';
       btn.className = seEnabled ? 'toggle-on' : 'secondary';
     });
-    document.getElementById('bgm-toggle').addEventListener('click', toggleBGM);
+
+    // ============================================================
+    // クリップボードからの画像貼り付け（Ctrl+V）
+    // ============================================================
+    window.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          pastedFile = item.getAsFile();
+          const url = URL.createObjectURL(pastedFile);
+          document.getElementById('paste-preview-img').src = url;
+          document.getElementById('paste-preview-box').style.display = 'flex';
+          document.getElementById('char-file-input').value = '';
+          SE.drop();
+          break;
+        }
+      }
+    });
+
+    document.getElementById('clear-paste-btn').addEventListener('click', () => {
+      pastedFile = null;
+      document.getElementById('paste-preview-box').style.display = 'none';
+    });
+
+    document.getElementById('char-file-input').addEventListener('change', () => {
+      pastedFile = null;
+      document.getElementById('paste-preview-box').style.display = 'none';
+    });
 
     // ============================================================
     // ティア表の構築
@@ -405,10 +461,10 @@
       const fileInput = document.getElementById('char-file-input');
       const status = document.getElementById('upload-status');
       const name = nameInput.value.trim();
-      const file = fileInput.files[0];
+      const file = fileInput.files[0] || pastedFile;
 
       if (!name || !file) {
-        status.textContent = 'キャラ名と画像の両方を選んでください。';
+        status.textContent = 'キャラ名と画像（ファイル選択またはCtrl+V）の両方を用意してください。';
         return;
       }
 
@@ -438,6 +494,8 @@
         SE.hit();
         nameInput.value = '';
         fileInput.value = '';
+        pastedFile = null;
+        document.getElementById('paste-preview-box').style.display = 'none';
         status.textContent = `「${name}」を追加しました！`;
       } catch (err) {
         status.textContent = 'エラー: ' + err.message;
@@ -483,14 +541,16 @@
 
       const base = location.origin + location.pathname;
       const viewUrl = `${base}?tier=${inserted.id}`;
+      const templateUrl = `${base}?template=${inserted.id}`;
       const quizUrl = `${base}?quiz=${inserted.id}`;
       const box = document.getElementById('share-box');
       box.style.display = 'block';
       SE.hit();
       box.innerHTML = `
-        保存しました！友達に送るURL：<br>
-        ・見る用: <a href="${viewUrl}" target="_blank">${viewUrl}</a><br>
-        ・クイズバトル用: <a href="${quizUrl}" target="_blank">${quizUrl}</a>
+        保存しました！用途に合わせて友達に送ってください：<br>
+        ・👀 結果を見る用: <a href="${viewUrl}" target="_blank">${viewUrl}</a><br>
+        ・📝 このお題＆キャラで自分も作る用: <a href="${templateUrl}" target="_blank">${templateUrl}</a><br>
+        ・🎯 クイズバトル用: <a href="${quizUrl}" target="_blank">${quizUrl}</a>
       `;
     });
 
@@ -514,7 +574,7 @@
 
       const board = document.getElementById('scoreboard');
       if (error) {
-        board.textContent = 'スコア読み込みエラー（quiz_scoresテーブルが未作成の可能性があります）';
+        board.textContent = 'スコア読み込みエラー';
         return;
       }
       if (!data || data.length === 0) {
@@ -530,7 +590,6 @@
     }
 
     async function saveScore(playerName, tries, totalChars) {
-      // ポイント計算：少ない回数で一致するほど高得点
       const score = Math.max(10, Math.round(totalChars * 100 / Math.max(1, tries)));
       await sb.from('quiz_scores').insert([{
         tier_list_id: currentQuizId,
@@ -543,17 +602,20 @@
     }
 
     // ============================================================
-    // モード切替（閲覧 / クイズ）
+    // モード切替（閲覧 / テンプレート作成 / クイズ）
     // ============================================================
     async function handleParams() {
       const params = new URLSearchParams(location.search);
       const tierId = params.get('tier');
+      const templateId = params.get('template');
       const quizId = params.get('quiz');
-      const targetId = tierId || quizId;
+      const targetId = tierId || templateId || quizId;
       if (!targetId) return;
 
       const { data, error } = await sb.from('tier_lists').select('*').eq('id', targetId).single();
       if (error || !data) return;
+
+      const badge = document.getElementById('mode-badge');
 
       if (tierId) {
         document.getElementById('tier-title').value = data.title;
@@ -566,10 +628,23 @@
             if (card) container.appendChild(card);
           });
         });
+      } else if (templateId) {
+        // テンプレートモード：お題と対象キャラn体だけを未分類に並べて自由に作れる
+        badge.style.display = 'inline-block';
+        badge.textContent = 'お題から作成モード';
+        badge.className = 'badge template';
+        document.getElementById('tier-title').value = data.title;
+        document.getElementById('upload-panel').style.display = 'none';
+
+        const targetIds = new Set(Object.values(data.data).flat());
+        document.querySelectorAll('.char-card').forEach(card => {
+          if (!targetIds.has(card.dataset.id)) card.remove();
+        });
       } else if (quizId) {
         currentQuizId = quizId;
         quizAnswerData = data.data;
-        document.getElementById('mode-badge').style.display = 'inline-block';
+        badge.style.display = 'inline-block';
+        badge.textContent = 'クイズバトル';
         document.getElementById('upload-panel').style.display = 'none';
         document.getElementById('save-panel').style.display = 'none';
         document.getElementById('quiz-panel').style.display = 'block';
@@ -584,7 +659,7 @@
       }
     }
 
-    // ヒット数判定（一致するまで繰り返す）
+    // ヒット数判定
     document.getElementById('check-quiz-btn').addEventListener('click', async () => {
       if (!quizAnswerData || isCleared) return;
       const guess = getCurrentPlacement();
@@ -624,7 +699,7 @@
       }
     });
 
-    // ギブアップ（答えを見る）
+    // ギブアップ
     document.getElementById('reveal-btn').addEventListener('click', () => {
       if (!quizAnswerData) return;
       isCleared = true;
