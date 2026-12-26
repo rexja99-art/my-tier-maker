@@ -32,60 +32,23 @@
       padding-bottom: 10px;
       border-bottom: 1px solid #333;
     }
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    h1 {
-      font-size: 1.3rem;
-      margin: 0;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-    }
-    .badge {
-      font-size: 0.75rem; background: #ff006e; padding: 3px 8px; border-radius: 4px;
-    }
+    .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    h1 { font-size: 1.3rem; margin: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .badge { font-size: 0.75rem; background: #ff006e; padding: 3px 8px; border-radius: 4px; }
     .badge.template { background: #8338ec; }
     .header-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .user-chip {
-      background: #333;
-      padding: 6px 10px;
-      border-radius: 20px;
-      font-size: 0.85rem;
-      cursor: pointer;
-      border: 1px solid #555;
+      background: #333; padding: 6px 10px; border-radius: 20px;
+      font-size: 0.85rem; cursor: pointer; border: 1px solid #555;
     }
     .user-chip:hover { background: #444; }
-    .panel {
-      background: var(--panel);
-      padding: 12px;
-      border-radius: 8px;
-      margin-bottom: 14px;
-    }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .panel { background: var(--panel); padding: 12px; border-radius: 8px; margin-bottom: 14px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     input[type="text"], input[type="file"], button {
-      padding: 8px 10px;
-      border-radius: 6px;
-      border: 1px solid #444;
-      background: #111;
-      color: #fff;
-      font-size: 0.9rem;
+      padding: 8px 10px; border-radius: 6px; border: 1px solid #444;
+      background: #111; color: #fff; font-size: 0.9rem;
     }
-    button {
-      background: #3a86ff;
-      border: none;
-      cursor: pointer;
-      font-weight: bold;
-    }
+    button { background: #3a86ff; border: none; cursor: pointer; font-weight: bold; }
     button:hover { opacity: 0.9; }
     button.secondary { background: #555; }
     button.quiz-btn { background: #ff006e; }
@@ -93,14 +56,14 @@
     button.danger { background: #c1121f; }
     button.toggle-on { background: #06d6a0; color: #111; }
 
-    /* ホーム画面（ドライブ風一覧） */
+    /* ホーム画面（お題ごとのグループカード） */
     .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
     .tab-btn { background: #333; color: #ccc; }
     .tab-btn.active { background: #3a86ff; color: #fff; }
     .drive-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
     }
     .drive-card {
       background: var(--card);
@@ -109,7 +72,6 @@
       padding: 12px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
       gap: 10px;
     }
     .drive-header {
@@ -118,20 +80,34 @@
       align-items: flex-start;
       gap: 8px;
     }
-    .drive-title { font-weight: bold; font-size: 1rem; word-break: break-word; }
+    .drive-title { font-weight: bold; font-size: 1.05rem; word-break: break-word; }
     .drive-meta { font-size: 0.8rem; color: #aaa; margin-top: 2px; }
-    .btn-del {
-      background: #c1121f;
-      font-size: 0.72rem;
-      padding: 4px 7px;
-      flex-shrink: 0;
-    }
     .thumb-row { display: flex; gap: 4px; flex-wrap: wrap; }
     .thumb-row img {
-      width: 40px; height: 40px; object-fit: cover; border-radius: 4px; border: 1px solid #444;
+      width: 38px; height: 38px; object-fit: cover; border-radius: 4px; border: 1px solid #444;
     }
-    .card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-    .card-actions button { font-size: 0.78rem; padding: 6px 8px; flex: 1; }
+
+    /* 作成者ごとのクイズ一覧 */
+    .author-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border-top: 1px solid #333;
+      padding-top: 8px;
+    }
+    .author-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      background: #16161a;
+      padding: 6px 8px;
+      border-radius: 6px;
+      flex-wrap: wrap;
+    }
+    .author-name { font-size: 0.85rem; font-weight: bold; }
+    .author-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+    .author-btns button { font-size: 0.75rem; padding: 5px 8px; }
 
     /* ログインモーダル */
     #login-modal {
@@ -199,16 +175,16 @@
 </head>
 <body>
 
-  <!-- 自作BGM（ホームでもゲームでも再生可能） -->
+  <!-- 自作BGM -->
   <audio id="bgm-audio" src="./bgm.wav" loop preload="auto"></audio>
 
   <!-- 名前ログインモーダル -->
   <div id="login-modal">
     <div class="modal-box">
       <h3 style="margin-top:0;">👤 名前でログイン</h3>
-      <p style="font-size:0.85rem; color:#ccc;">パスワード不要！あなたの名前を入れると、作ったティア表の管理やクイズの記録が保存されます。</p>
+      <p style="font-size:0.85rem; color:#ccc;">パスワード不要！名前を入れると、自分のティア表管理やクイズの記録が保存されます。</p>
       <div class="controls">
-        <input type="text" id="login-name-input" placeholder="名前を入力（例：たろう）" style="flex:1;" />
+        <input type="text" id="login-name-input" placeholder="名前を入力（例：けーしろー）" style="flex:1;" />
         <button id="login-submit-btn">決定</button>
       </div>
     </div>
@@ -232,11 +208,11 @@
     </div>
   </header>
 
-  <!-- ==================== ホーム画面（みんなのドライブ） ==================== -->
+  <!-- ==================== ホーム画面 ==================== -->
   <div id="home-view">
     <div class="panel" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-      <div>みんなが作ったティア表で遊んだり、新しいランキングを公開しよう！</div>
-      <button id="go-create-btn">＋ 新しくティア表を作る</button>
+      <div>お題ごとにみんなのクイズに挑戦しよう！（閲覧はクイズ後に解放されます）</div>
+      <button id="go-create-btn">＋ 新しいお題でティア表を作る</button>
     </div>
 
     <div class="tabs">
@@ -299,6 +275,7 @@
         <input type="text" id="player-name" placeholder="プレイヤー名" />
         <button class="quiz-btn" id="check-quiz-btn">判定する（ヒット数を見る）</button>
         <button class="danger" id="reveal-btn">ギブアップ / 答えを見る</button>
+        <button class="secondary" id="after-quiz-view-btn" style="display:none;">👀 閲覧モードでじっくり見る</button>
       </div>
       <div class="status" id="attempt-status">試行回数: 0回</div>
       <div class="quiz-result" id="quiz-result"></div>
@@ -324,14 +301,20 @@
     ];
 
     let currentUser = localStorage.getItem('tier_user_name') || '';
+    let unlockedTierIds = new Set(JSON.parse(localStorage.getItem('unlocked_tier_ids') || '[]'));
     let allCharacters = [];
     let allTierLists = [];
     let currentTab = 'all';
-    let currentQuizId = null;
+    let currentQuizItem = null;
     let quizAnswerData = null;
     let attempts = 0;
     let isCleared = false;
     let pastedFile = null;
+
+    function unlockTier(id) {
+      unlockedTierIds.add(id);
+      localStorage.setItem('unlocked_tier_ids', JSON.stringify([...unlockedTierIds]));
+    }
 
     // ============================================================
     // 名前ログイン管理
@@ -350,18 +333,25 @@
     }
 
     document.getElementById('user-display').addEventListener('click', openLoginModal);
-    document.getElementById('login-submit-btn').addEventListener('click', () => {
+    document.getElementById('login-submit-btn').addEventListener('click', async () => {
       const name = document.getElementById('login-name-input').value.trim();
       if (!name) return;
       currentUser = name;
       localStorage.setItem('tier_user_name', currentUser);
       document.getElementById('login-modal').style.display = 'none';
       updateUserUI();
+      await syncUnlockedFromScores();
       renderDriveList();
     });
 
+    async function syncUnlockedFromScores() {
+      if (!currentUser) return;
+      const { data } = await sb.from('quiz_scores').select('tier_list_id').eq('player_name', currentUser);
+      if (data) data.forEach(r => unlockTier(r.tier_list_id));
+    }
+
     // ============================================================
-    // サウンド（ホームでもゲームでもBGM再生可能）
+    // サウンド
     // ============================================================
     let audioCtx = null;
     let seEnabled = true;
@@ -416,9 +406,7 @@
       }
     });
 
-    bgmVolume.addEventListener('input', () => {
-      bgmAudio.volume = parseFloat(bgmVolume.value);
-    });
+    bgmVolume.addEventListener('input', () => { bgmAudio.volume = parseFloat(bgmVolume.value); });
 
     document.getElementById('se-toggle').addEventListener('click', () => {
       seEnabled = !seEnabled;
@@ -457,7 +445,7 @@
     });
 
     // ============================================================
-    // 画面切り替え（ホーム / 作成 / 閲覧 / テンプレート / クイズ）
+    // 画面切り替え
     // ============================================================
     function showHome() {
       history.replaceState(null, '', location.pathname);
@@ -472,6 +460,7 @@
       document.getElementById('editor-view').style.display = 'block';
       document.getElementById('share-box').style.display = 'none';
       document.getElementById('quiz-result').style.display = 'none';
+      document.getElementById('after-quiz-view-btn').style.display = 'none';
       document.getElementById('history-log').innerHTML = '';
 
       buildBoard();
@@ -484,7 +473,7 @@
       const savePanel = document.getElementById('save-panel');
       const quizPanel = document.getElementById('quiz-panel');
 
-      currentQuizId = null;
+      currentQuizItem = null;
       quizAnswerData = null;
       attempts = 0;
       isCleared = false;
@@ -502,7 +491,7 @@
         badge.textContent = '閲覧・編集モード';
         badge.className = 'badge';
         uploadPanel.style.display = 'none';
-        savePanel.style.display = 'block';
+        savePanel.style.display = (tierData.author === currentUser) ? 'block' : 'none';
         quizPanel.style.display = 'none';
         document.getElementById('tier-title').value = tierData.title;
         document.getElementById('tier-author').value = tierData.author;
@@ -528,17 +517,17 @@
           if (!targetIds.has(card.dataset.id)) card.remove();
         });
       } else if (mode === 'quiz' && tierData) {
-        currentQuizId = tierData.id;
+        currentQuizItem = tierData;
         quizAnswerData = tierData.data;
         badge.style.display = 'inline-block';
-        badge.textContent = 'クイズバトル';
+        badge.textContent = `${tierData.author}のクイズ`;
         badge.className = 'badge';
         uploadPanel.style.display = 'none';
         savePanel.style.display = 'none';
         quizPanel.style.display = 'block';
         document.getElementById('player-name').value = currentUser;
         document.getElementById('quiz-info').textContent =
-          `お題：「${tierData.title}」（作成者：${tierData.author}）— 全員一致するまで入れ替えて当てろ！`;
+          `お題：「${tierData.title}」（${tierData.author}さんのティア表）— 全員一致するまで入れ替えて当てろ！`;
 
         const targetIds = new Set(Object.values(quizAnswerData).flat());
         document.querySelectorAll('.char-card').forEach(card => {
@@ -553,14 +542,14 @@
     document.getElementById('go-create-btn').addEventListener('click', () => openEditorMode('create'));
 
     // ============================================================
-    // ホーム画面（みんなのドライブ一覧 & 削除 & 自分の記録）
+    // ホーム画面（お題ごとにグループ化して作成者別クイズを表示）
     // ============================================================
     async function loadDriveLists() {
       const { data, error } = await sb
         .from('tier_lists')
         .select('*')
         .order('created_at', { ascending: false })
-        .limit(50);
+        .limit(100);
 
       if (error) {
         document.getElementById('drive-list').textContent = '読み込みエラー: ' + error.message;
@@ -570,18 +559,15 @@
       renderDriveList();
     }
 
-    async function deleteTierList(id, title) {
-      if (!confirm(`「${title}」を削除しますか？\n（この操作は元に戻せません）`)) return;
+    async function deleteTierList(id, title, author) {
+      if (!confirm(`「${title}」（${author}）を削除しますか？\n（この操作は元に戻せません）`)) return;
       const { error } = await sb.from('tier_lists').delete().eq('id', id);
-      if (error) {
-        alert('削除エラー: ' + error.message);
-        return;
-      }
+      if (error) { alert('削除エラー: ' + error.message); return; }
       SE.miss();
       await loadDriveLists();
     }
 
-    async function renderDriveList() {
+    function renderDriveList() {
       const container = document.getElementById('drive-list');
       const mySec = document.getElementById('my-records-section');
       const charMap = Object.fromEntries(allCharacters.map(c => [c.id, c]));
@@ -596,65 +582,89 @@
       }
 
       if (list.length === 0) {
-        container.innerHTML = `<div style="color:#aaa;">${currentTab === 'mine' ? 'まだあなたが作成したティア表はありません。' : 'まだ投稿がありません。「新しくティア表を作る」から公開してみよう！'}</div>`;
+        container.innerHTML = `<div style="color:#aaa;">${currentTab === 'mine' ? 'まだあなたが作成したティア表はありません。' : 'まだ投稿がありません。「新しいお題でティア表を作る」から公開してみよう！'}</div>`;
         return;
       }
 
-      container.innerHTML = '';
+      // お題（title）ごとにグルーピング
+      const groups = new Map();
       list.forEach(item => {
-        const ids = Object.values(item.data || {}).flat();
+        if (!groups.has(item.title)) groups.set(item.title, []);
+        groups.get(item.title).push(item);
+      });
+
+      container.innerHTML = '';
+      groups.forEach((items, title) => {
+        const rep = items[0]; // 代表データ（サムネイル・テンプレート用）
+        const ids = Object.values(rep.data || {}).flat();
         const thumbs = ids.slice(0, 5).map(id => charMap[id]?.image_url).filter(Boolean);
-        const dateStr = new Date(item.created_at).toLocaleDateString('ja-JP');
-        const canDelete = currentUser && item.author === currentUser;
 
         const card = document.createElement('div');
         card.className = 'drive-card';
         card.innerHTML = `
           <div class="drive-header">
             <div>
-              <div class="drive-title">${item.title}</div>
-              <div class="drive-meta">作成者: <strong>${item.author}</strong> ・ ${ids.length}体 ・ ${dateStr}</div>
+              <div class="drive-title">${title}</div>
+              <div class="drive-meta">${items.length}人が作成 ・ ${ids.length}体</div>
             </div>
-            ${canDelete ? `<button class="btn-del" title="このティア表を削除">🗑 削除</button>` : ''}
+            <button class="template-btn btn-tpl" style="font-size:0.75rem; padding:6px 8px;">📝 自分も作る</button>
           </div>
           <div class="thumb-row">
             ${thumbs.map(src => `<img src="${src}" alt="">`).join('')}
             ${ids.length > 5 ? `<span style="font-size:0.75rem; color:#aaa; align-self:center;">+${ids.length - 5}</span>` : ''}
           </div>
-          <div class="card-actions">
-            <button class="secondary btn-view">👀 見る</button>
-            <button class="template-btn btn-tpl">📝 自分も作る</button>
-            <button class="quiz-btn btn-quiz">🎯 クイズ</button>
-          </div>
+          <div class="author-list"></div>
         `;
 
-        const delBtn = card.querySelector('.btn-del');
-        if (delBtn) {
-          delBtn.addEventListener('click', () => deleteTierList(item.id, item.title));
-        }
-
-        card.querySelector('.btn-view').addEventListener('click', () => {
-          history.replaceState(null, '', `?tier=${item.id}`);
-          openEditorMode('view', item);
-        });
         card.querySelector('.btn-tpl').addEventListener('click', () => {
-          history.replaceState(null, '', `?template=${item.id}`);
-          openEditorMode('template', item);
+          history.replaceState(null, '', `?template=${rep.id}`);
+          openEditorMode('template', rep);
         });
-        card.querySelector('.btn-quiz').addEventListener('click', () => {
-          history.replaceState(null, '', `?quiz=${item.id}`);
-          openEditorMode('quiz', item);
+
+        const authorListEl = card.querySelector('.author-list');
+        items.forEach(item => {
+          const isMine = currentUser && item.author === currentUser;
+          const isUnlocked = isMine || unlockedTierIds.has(item.id);
+
+          const row = document.createElement('div');
+          row.className = 'author-row';
+          row.innerHTML = `
+            <span class="author-name">👤 ${item.author}</span>
+            <div class="author-btns">
+              <button class="quiz-btn btn-quiz">🎯 クイズ</button>
+              ${isUnlocked ? `<button class="secondary btn-view">${isMine ? '✏ 見る/編集' : '👀 見る'}</button>` : ''}
+              ${isMine ? `<button class="danger btn-del">🗑</button>` : ''}
+            </div>
+          `;
+
+          row.querySelector('.btn-quiz').addEventListener('click', () => {
+            history.replaceState(null, '', `?quiz=${item.id}`);
+            openEditorMode('quiz', item);
+          });
+
+          const viewBtn = row.querySelector('.btn-view');
+          if (viewBtn) {
+            viewBtn.addEventListener('click', () => {
+              history.replaceState(null, '', `?tier=${item.id}`);
+              openEditorMode('view', item);
+            });
+          }
+
+          const delBtn = row.querySelector('.btn-del');
+          if (delBtn) {
+            delBtn.addEventListener('click', () => deleteTierList(item.id, item.title, item.author));
+          }
+
+          authorListEl.appendChild(row);
         });
+
         container.appendChild(card);
       });
     }
 
     async function loadMyScores() {
       const box = document.getElementById('my-scores-list');
-      if (!currentUser) {
-        box.textContent = '名前でログインすると戦績が表示されます。';
-        return;
-      }
+      if (!currentUser) { box.textContent = '名前でログインすると戦績が表示されます。'; return; }
       const { data, error } = await sb
         .from('quiz_scores')
         .select('*')
@@ -666,10 +676,12 @@
         box.textContent = 'まだクイズのクリア記録がありません。';
         return;
       }
-      const titleMap = Object.fromEntries(allTierLists.map(t => [t.id, t.title]));
-      let html = '<table><tr><th>お題</th><th>ポイント</th><th>試行回数</th></tr>';
+      const itemMap = Object.fromEntries(allTierLists.map(t => [t.id, t]));
+      let html = '<table><tr><th>お題（作成者）</th><th>ポイント</th><th>試行回数</th></tr>';
       data.forEach(r => {
-        html += `<tr><td>${titleMap[r.tier_list_id] || 'クイズ'}</td><td>${r.score} pt</td><td>${r.attempts}回</td></tr>`;
+        const t = itemMap[r.tier_list_id];
+        const label = t ? `${t.title}（${t.author}）` : 'クイズ';
+        html += `<tr><td>${label}</td><td>${r.score} pt</td><td>${r.attempts}回</td></tr>`;
       });
       html += '</table>';
       box.innerHTML = html;
@@ -782,7 +794,6 @@
       const author = document.getElementById('tier-author').value.trim() || currentUser || '名無し';
       const data = getCurrentPlacement();
 
-      // 同じ作成者＆同じお題があるか確認
       const { data: existing } = await sb
         .from('tier_lists')
         .select('id')
@@ -793,7 +804,6 @@
       let savedItem, saveError, isOverwrite = false;
 
       if (existing) {
-        // 既存データを上書き更新
         isOverwrite = true;
         const res = await sb
           .from('tier_lists')
@@ -804,7 +814,6 @@
         savedItem = res.data;
         saveError = res.error;
       } else {
-        // 新規作成
         const res = await sb
           .from('tier_lists')
           .insert([{ title, author, data }])
@@ -822,9 +831,8 @@
       SE.hit();
       box.innerHTML = `
         <strong>${isOverwrite ? '既存のランキングを上書き更新しました！' : 'ホーム画面に公開しました！'}</strong> 共有URL：<br>
-        ・👀 結果を見る: <a href="${base}?tier=${savedItem.id}">${base}?tier=${savedItem.id}</a><br>
-        ・📝 同じお題で作る: <a href="${base}?template=${savedItem.id}">${base}?template=${savedItem.id}</a><br>
-        ・🎯 クイズバトル: <a href="${base}?quiz=${savedItem.id}">${base}?quiz=${savedItem.id}</a>
+        ・🎯 ${author}のクイズURL: <a href="${base}?quiz=${savedItem.id}">${base}?quiz=${savedItem.id}</a><br>
+        ・📝 同じお題で作るURL: <a href="${base}?template=${savedItem.id}">${base}?template=${savedItem.id}</a>
       `;
     });
 
@@ -834,14 +842,14 @@
     });
 
     // ============================================================
-    // クイズバトル・ランキング
+    // クイズバトル・ランキング・閲覧解放
     // ============================================================
     async function loadScoreboard() {
-      if (!currentQuizId) return;
+      if (!currentQuizItem) return;
       const { data, error } = await sb
         .from('quiz_scores')
         .select('*')
-        .eq('tier_list_id', currentQuizId)
+        .eq('tier_list_id', currentQuizItem.id)
         .order('score', { ascending: false })
         .order('attempts', { ascending: true })
         .limit(20);
@@ -874,4 +882,90 @@
       });
 
       attempts++;
-      document.getElement
+      document.getElementById('attempt-status').textContent = `試行回数: ${attempts}回`;
+      const res = document.getElementById('quiz-result');
+      res.style.display = 'block';
+
+      const log = document.getElementById('history-log');
+      log.innerHTML = `<div>#${attempts}回目：<strong>${hits} / ${total} HIT</strong></div>` + log.innerHTML;
+
+      if (hits === total && total > 0) {
+        isCleared = true;
+        SE.clear();
+        unlockTier(currentQuizItem.id);
+        document.getElementById('after-quiz-view-btn').style.display = 'inline-block';
+
+        const player = document.getElementById('player-name').value.trim() || currentUser || '名無しの挑戦者';
+        const score = Math.max(10, Math.round(total * 100 / Math.max(1, attempts)));
+        await sb.from('quiz_scores').insert([{ tier_list_id: currentQuizItem.id, player_name: player, attempts, score }]);
+        await loadScoreboard();
+        res.innerHTML = `🎉 <strong>完全一致クリア！ (${attempts}回 / 獲得 ${score} pt)</strong><br>ランキングに記録し、このティア表の「👀 見る」を解放しました！`;
+      } else if (hits > 0) {
+        SE.hit();
+        res.innerHTML = `<strong>${hits} / ${total} HIT！</strong> どのキャラが合っているかは秘密です。入れ替えて再挑戦しよう！`;
+      } else {
+        SE.miss();
+        res.innerHTML = `<strong>0 / ${total} HIT...</strong> 全員ハズレ！大胆に入れ替えてみよう！`;
+      }
+    });
+
+    document.getElementById('reveal-btn').addEventListener('click', () => {
+      if (!quizAnswerData) return;
+      isCleared = true;
+      unlockTier(currentQuizItem.id);
+      document.getElementById('after-quiz-view-btn').style.display = 'inline-block';
+
+      Object.entries(quizAnswerData).forEach(([tierKey, ids]) => {
+        const container = document.querySelector(`.tier-items[data-tier="${tierKey}"]`);
+        if (!container) return;
+        ids.forEach(id => {
+          const card = document.querySelector(`.char-card[data-id="${id}"]`);
+          if (card) container.appendChild(card);
+        });
+      });
+      const res = document.getElementById('quiz-result');
+      res.style.display = 'block';
+      res.innerHTML = '正解の配置を表示しました！（このティア表の「👀 見る」が解放されました）';
+    });
+
+    document.getElementById('after-quiz-view-btn').addEventListener('click', () => {
+      if (!currentQuizItem) return;
+      history.replaceState(null, '', `?tier=${currentQuizItem.id}`);
+      openEditorMode('view', currentQuizItem);
+    });
+
+    // ============================================================
+    // 初期化
+    // ============================================================
+    (async () => {
+      updateUserUI();
+      if (!currentUser) openLoginModal();
+      await syncUnlockedFromScores();
+
+      const { data } = await sb.from('characters').select('*').order('created_at', { ascending: true });
+      allCharacters = data || [];
+
+      const params = new URLSearchParams(location.search);
+      const tierId = params.get('tier');
+      const templateId = params.get('template');
+      const quizId = params.get('quiz');
+      const targetId = tierId || templateId || quizId;
+
+      if (targetId) {
+        const { data: tierData } = await sb.from('tier_lists').select('*').eq('id', targetId).single();
+        if (tierData) {
+          if (tierId) {
+            // 未解放の他人のティア表URLを直接開いた場合はクイズへ誘導
+            const canView = (tierData.author === currentUser) || unlockedTierIds.has(tierData.id);
+            openEditorMode(canView ? 'view' : 'quiz', tierData);
+          }
+          else if (templateId) openEditorMode('template', tierData);
+          else if (quizId) openEditorMode('quiz', tierData);
+          return;
+        }
+      }
+      showHome();
+    })();
+  </script>
+</body>
+</html>
