@@ -211,8 +211,8 @@
 </head>
 <body>
 
-  <!-- 自作BGM用オーディオ（リポジトリ直下の bgm.mp3 を再生） -->
-  <audio id="bgm-audio" src="./bgm.mp3" loop preload="auto"></audio>
+  <!-- 自作BGM用オーディオ（リポジトリ直下の bgm.wav を再生） -->
+  <audio id="bgm-audio" src="./bgm.wav" loop preload="auto"></audio>
 
   <header>
     <h1>
@@ -304,7 +304,7 @@
     let pastedFile = null;
 
     // ============================================================
-    // サウンド（効果音はWeb Audio API、BGMは自作bgm.mp3）
+    // サウンド（効果音はWeb Audio API、BGMは自作bgm.wav）
     // ============================================================
     let audioCtx = null;
     let seEnabled = true;
@@ -350,7 +350,7 @@
           bgmToggle.textContent = 'BGM: ON';
           bgmToggle.className = 'toggle-on';
         } catch (err) {
-          alert('bgm.mp3 の再生に失敗しました。GitHubリポジトリに bgm.mp3 がアップロードされているか確認してください。');
+          alert('bgm.wav の再生に失敗しました。GitHubリポジトリに bgm.wav がアップロードされているか確認してください。');
         }
       } else {
         bgmAudio.pause();
@@ -629,7 +629,6 @@
           });
         });
       } else if (templateId) {
-        // テンプレートモード：お題と対象キャラn体だけを未分類に並べて自由に作れる
         badge.style.display = 'inline-block';
         badge.textContent = 'お題から作成モード';
         badge.className = 'badge template';
