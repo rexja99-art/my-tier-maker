@@ -151,7 +151,7 @@
       display: flex; justify-content: space-between; align-items: center;
       gap: 6px; background: var(--sub-bg); padding: 6px 8px; border-radius: 6px; flex-wrap: wrap;
     }
-    .author-name { font-size: 0.85rem; font-weight: bold; }
+    .author-name { font-size: 0.85rem; font-weight: bold; word-break: break-word; }
     .player-link { cursor: pointer; color: var(--link); text-decoration: underline dotted; }
     .player-link:hover { opacity: 0.8; }
     .author-btns { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -174,7 +174,7 @@
     }
     .modal-box {
       background: var(--panel); color: var(--text); padding: 20px; border-radius: 10px;
-      width: 92%; max-width: 540px; max-height: 85vh; overflow-y: auto; border: 1px solid var(--line);
+      width: 92%; max-width: 560px; max-height: 85vh; overflow-y: auto; border: 1px solid var(--line);
     }
     .section-box {
       background: var(--sub-bg); border: 1px solid var(--line);
@@ -281,22 +281,23 @@
         <button class="secondary" id="close-login-btn" style="padding:4px 8px;">閉じる</button>
       </div>
 
-      <!-- 1. 全体ログイン / 新規登録（分離） -->
+      <!-- 1. 全体ログイン / 新規登録 -->
       <div class="section-box">
         <div style="font-weight:bold; font-size:0.9rem; margin-bottom:4px;">🌐 アカウント（全体向けの名前）</div>
         <div style="font-size:0.78rem; color:var(--muted); margin-bottom:8px;">
-          初めての方は「新規登録」（すでに使われている名前は登録できません）。パスワードは空欄でも登録可能です。
+          50文字以内・改行不可。初めての方は「新規登録」（重複名は登録不可）。パスワードは空欄でもOK。
         </div>
         <div style="display:flex; flex-direction:column; gap:6px;">
-          <input type="text" id="public-name-input" placeholder="ユーザー名（例：ハンドルネーム）" />
+          <input type="text" id="public-name-input" maxlength="50" placeholder="ユーザー名（50文字まで）" />
           <input type="password" id="public-pass-input" placeholder="パスワード（任意・空欄でもOK）" />
           <div class="controls">
             <button id="login-existing-btn" style="flex:1;">ログイン</button>
             <button id="register-new-btn" class="toggle-on" style="flex:1;">新規登録</button>
           </div>
-          <div class="controls" id="logged-in-pass-area" style="display:none; margin-top:4px;">
+          <div class="controls" id="logged-in-pass-area" style="display:none; margin-top:6px; padding-top:6px; border-top:1px solid var(--line);">
             <span style="font-size:0.78rem; color:var(--muted);" id="current-login-label"></span>
-            <button id="change-pass-btn" class="secondary" style="font-size:0.78rem; padding:5px 8px;">🔑 自分のパス変更/解除</button>
+            <button id="rename-user-btn" class="secondary" style="font-size:0.78rem; padding:5px 8px;">✏ 名前変更</button>
+            <button id="change-pass-btn" class="secondary" style="font-size:0.78rem; padding:5px 8px;">🔑 パス変更/解除</button>
           </div>
           <div id="login-status" class="status" style="margin-top:0;"></div>
         </div>
@@ -310,7 +311,7 @@
         </div>
         <div id="my-comm-list" class="my-comm-list"></div>
         <div style="margin-top:8px;">
-          <input type="text" id="comm-name-input" placeholder="界隈内で使う名前（任意・本名など。全体には非公開）" style="width:100%;" />
+          <input type="text" id="comm-name-input" maxlength="50" placeholder="界隈内で使う名前（任意・50文字まで。全体には非公開）" style="width:100%;" />
         </div>
         <div class="controls" style="margin-top:6px;">
           <button id="save-comm-name-btn" class="secondary" style="font-size:0.8rem;">界隈名を保存</button>
@@ -325,7 +326,7 @@
           一度参加すると所属メンバーに登録され、次回から合言葉不要になります。
         </div>
         <div style="display:flex; flex-direction:column; gap:6px;">
-          <input type="text" id="join-room-name" placeholder="部屋名（例：地元メンツ）" />
+          <input type="text" id="join-room-name" maxlength="50" placeholder="部屋名（例：地元メンツ）" />
           <input type="password" id="join-room-pass" placeholder="合言葉" />
           <button id="join-comm-btn" class="template-btn">合言葉で参加する</button>
           <div id="join-comm-status" class="status" style="margin-top:0;"></div>
@@ -334,7 +335,7 @@
     </div>
   </div>
 
-  <!-- 界隈ページ（所属メンバー用：参加者一覧・合言葉確認＆変更・招待URL） -->
+  <!-- 界隈ページ（所属メンバー用） -->
   <div id="comm-page-modal" class="modal-overlay">
     <div class="modal-box" style="max-width:480px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -345,18 +346,18 @@
     </div>
   </div>
 
-  <!-- 管理者専用：界隈管理＆メンバー追加＆BANモーダル -->
+  <!-- 管理者専用：界隈管理＆全登録ユーザー一覧モーダル -->
   <div id="admin-modal" class="modal-overlay">
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h3 style="margin:0;">👑 管理者：界隈・メンバー・BAN管理</h3>
+        <h3 style="margin:0;">👑 管理者：界隈・全ユーザー管理</h3>
         <button class="secondary" id="close-admin-btn" style="padding:4px 8px;">閉じる</button>
       </div>
 
       <div class="section-box">
         <div style="font-weight:bold; font-size:0.9rem; margin-bottom:6px;">＋ 新しい身内界隈（部屋）を作成</div>
         <div class="controls">
-          <input type="text" id="new-room-name" placeholder="部屋名（例：地元）" style="flex:1;" />
+          <input type="text" id="new-room-name" maxlength="50" placeholder="部屋名（例：地元）" style="flex:1;" />
           <input type="text" id="new-room-pass" placeholder="合言葉" style="flex:1;" />
           <button id="create-room-btn">作成</button>
         </div>
@@ -364,6 +365,10 @@
 
       <div style="font-weight:bold; font-size:0.9rem; margin-bottom:6px;">📋 登録済みの界隈一覧</div>
       <div id="admin-rooms-list">読み込み中...</div>
+
+      <hr style="border-color:var(--line); margin:16px 0;">
+      <div style="font-weight:bold; font-size:0.95rem; margin-bottom:6px;" id="admin-users-header">📋 登録ユーザー一覧（全ログイン者）</div>
+      <div id="admin-users-list">読み込み中...</div>
     </div>
   </div>
 
@@ -427,9 +432,9 @@
       </h1>
     </div>
     <div class="header-right">
-      <button id="admin-panel-btn" class="template-btn" style="display:none; padding:6px 10px; font-size:0.82rem;">⚙ 界隈管理</button>
+      <button id="admin-panel-btn" class="template-btn" style="display:none; padding:6px 10px; font-size:0.82rem;">⚙ 界隈・ユーザー管理</button>
       <span id="comm-display" class="chip comm" title="クリックで界隈ページ／参加画面を開く">🌐 界隈: 未参加</span>
-      <span id="user-display" class="chip" title="クリックでログイン・パスワード設定">👤 未ログイン</span>
+      <span id="user-display" class="chip" title="クリックでログイン・名前変更・パスワード設定">👤 未ログイン</span>
       <select id="theme-select" title="表示テーマ切替" style="padding:6px 8px; font-size:0.82rem;">
         <option value="system">🖥 端末設定</option>
         <option value="dark">🌙 ダーク</option>
@@ -491,7 +496,7 @@
         <button class="secondary" id="open-picker-btn" style="font-size:0.75rem; padding:4px 8px;">📂 過去キャラから追加</button>
       </div>
       <div class="controls">
-        <input type="text" id="char-name-input" placeholder="名前（例：クリボー、SAOなど）" />
+        <input type="text" id="char-name-input" maxlength="50" placeholder="名前（例：クリボー、SAOなど）" />
         <input type="file" id="char-file-input" accept="image/*" />
         <button id="upload-btn">追加する</button>
       </div>
@@ -512,11 +517,11 @@
 
     <div class="panel" id="save-panel">
       <div class="controls">
-        <input type="text" id="tier-title" placeholder="お題（例：アニメランキング、身内ランキング）" />
+        <input type="text" id="tier-title" maxlength="50" placeholder="お題（例：アニメランキング、身内ランキング）" />
         <select id="tier-scope-select" title="回答・公開先">
           <option value="public">🌐 全体向けとして公開・回答</option>
         </select>
-        <input type="text" id="tier-author" placeholder="作成者名" />
+        <input type="text" id="tier-author" maxlength="50" placeholder="作成者名" />
         <button id="save-btn">ランキングを保存して公開</button>
         <button id="save-template-btn" class="template-btn">📦 お題だけ公開する</button>
         <button class="secondary" id="reset-btn">配置を戻す</button>
@@ -527,7 +532,7 @@
     <div class="panel" id="quiz-panel" style="display:none;">
       <div style="margin-bottom:8px; font-weight:bold;" id="quiz-info"></div>
       <div class="controls" style="margin-bottom:8px;">
-        <input type="text" id="player-name" placeholder="プレイヤー名" />
+        <input type="text" id="player-name" maxlength="50" placeholder="プレイヤー名" />
         <button class="quiz-btn" id="check-quiz-btn">判定する（ヒット数を見る）</button>
         <button class="danger" id="reveal-btn">ギブアップ / 答えを見る</button>
         <button class="secondary" id="after-quiz-view-btn" style="display:none;">👀 閲覧モードでじっくり見る</button>
@@ -548,6 +553,7 @@
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const ADMIN_NAME = 'administrator';
+    const MAX_NAME_LEN = 50;
 
     const DEFAULT_TIERS = [
       { key: 'S', label: 'S', color: '#ff7f7f' },
@@ -576,6 +582,26 @@
     let isCleared = false;
     let pastedFile = null;
     let moveScopeTarget = null;
+
+    // ============================================================
+    // 名前バリデーション（50文字まで・改行/制御文字を禁止）
+    // ============================================================
+    function validateName(raw, label = '名前', allowEmpty = false) {
+      if (typeof raw !== 'string') return { ok: false, error: `${label}を入力してください。` };
+      // 改行・タブ・制御文字・ゼロ幅文字をブロック
+      if (/[\r\n\t\x00-\x1f\x7f\u200B-\u200D\uFEFF]/.test(raw)) {
+        return { ok: false, error: `${label}に改行や制御文字は使用できません。` };
+      }
+      const trimmed = raw.trim();
+      if (!trimmed) {
+        if (allowEmpty) return { ok: true, value: '' };
+        return { ok: false, error: `${label}を入力してください。` };
+      }
+      if ([...trimmed].length > MAX_NAME_LEN) {
+        return { ok: false, error: `${label}は${MAX_NAME_LEN}文字以内で入力してください。` };
+      }
+      return { ok: true, value: trimmed };
+    }
 
     // テーマ管理
     const themeSelect = document.getElementById('theme-select');
@@ -817,7 +843,7 @@
     });
 
     // ============================================================
-    // 界隈ページモーダル（参加者一覧・合言葉確認＆変更・招待URL）
+    // 界隈ページモーダル
     // ============================================================
     async function openCommPageModal() {
       if (!currentCommunity) { openLoginModal(); return; }
@@ -916,7 +942,7 @@
     });
 
     // ============================================================
-    // ログイン＆新規登録モーダル（重複ブロック＆パスワード変更保護）
+    // ログイン・新規登録・名前変更・パスワード変更
     // ============================================================
     async function openLoginModal() {
       document.getElementById('public-name-input').value = publicName;
@@ -929,6 +955,7 @@
       if (publicName) {
         passArea.style.display = 'flex';
         document.getElementById('current-login-label').textContent = `ログイン中: ${publicName}`;
+        document.getElementById('rename-user-btn').style.display = isAdmin() ? 'none' : 'inline-block';
       } else {
         passArea.style.display = 'none';
       }
@@ -967,7 +994,9 @@
         btn.textContent = `🔒 ${room.name}`;
         btn.addEventListener('click', () => {
           currentCommunity = room.name;
-          commName = document.getElementById('comm-name-input').value.trim();
+          const v = validateName(document.getElementById('comm-name-input').value, '界隈用の名前', true);
+          if (!v.ok) { alert(v.error); return; }
+          commName = v.value;
           localStorage.setItem('tier_community', currentCommunity);
           localStorage.setItem('tier_comm_name', commName);
           document.getElementById('login-modal').style.display = 'none';
@@ -990,6 +1019,7 @@
       localStorage.setItem('tier_public_pass_hash', publicPassHash);
       document.getElementById('logged-in-pass-area').style.display = 'flex';
       document.getElementById('current-login-label').textContent = `ログイン中: ${publicName}`;
+      document.getElementById('rename-user-btn').style.display = isAdmin() ? 'none' : 'inline-block';
       document.getElementById('login-status').textContent = msg;
 
       if (pendingJoinRoomId) await processInviteJoin(pendingJoinRoomId);
@@ -998,12 +1028,13 @@
       loadDriveLists();
     }
 
-    // 既存ユーザーでログイン
+    // ログイン
     document.getElementById('login-existing-btn').addEventListener('click', async () => {
-      const name = document.getElementById('public-name-input').value.trim();
-      const rawPass = document.getElementById('public-pass-input').value;
+      const v = validateName(document.getElementById('public-name-input').value, 'ユーザー名');
       const status = document.getElementById('login-status');
-      if (!name) { status.textContent = 'ユーザー名を入力してください。'; return; }
+      if (!v.ok) { status.textContent = '❌ ' + v.error; return; }
+      const name = v.value;
+      const rawPass = document.getElementById('public-pass-input').value;
 
       status.textContent = '確認中...';
       const passHash = await hashPassword(rawPass);
@@ -1020,12 +1051,13 @@
       await completeLoginSuccess(name, existing.password_hash || '', `「${name}」でログインしました！`);
     });
 
-    // 新規登録（すでに登録してある名前ははじく）
+    // 新規登録（重複ブロック＆50文字/改行チェック）
     document.getElementById('register-new-btn').addEventListener('click', async () => {
-      const name = document.getElementById('public-name-input').value.trim();
-      const rawPass = document.getElementById('public-pass-input').value;
+      const v = validateName(document.getElementById('public-name-input').value, 'ユーザー名');
       const status = document.getElementById('login-status');
-      if (!name) { status.textContent = 'ユーザー名を入力してください。'; return; }
+      if (!v.ok) { status.textContent = '❌ ' + v.error; return; }
+      const name = v.value;
+      const rawPass = document.getElementById('public-pass-input').value;
 
       status.textContent = '登録確認中...';
       const { data: existing, error } = await sb.from('app_users').select('username').eq('username', name).maybeSingle();
@@ -1047,7 +1079,73 @@
       await completeLoginSuccess(name, passHash, msg);
     });
 
-    // 自分のパスワード変更／解除（別ユーザーへの変更を完全ブロック＋本人パスワード必須）
+    // 名前変更（投稿・スコア・界隈メンバーをすべて引き継ぐ）
+    document.getElementById('rename-user-btn').addEventListener('click', async () => {
+      if (!publicName || isAdmin()) return;
+      const oldName = publicName;
+
+      const { data: userRow, error } = await sb.from('app_users').select('*').eq('username', oldName).maybeSingle();
+      if (error || !userRow) { alert('ユーザー情報の取得に失敗しました。'); return; }
+
+      if (userRow.password_hash) {
+        const curPass = prompt(`本人確認のため、「${oldName}」の【現在のパスワード】を入力してください：`);
+        if (curPass === null) return;
+        if ((await hashPassword(curPass)) !== userRow.password_hash) {
+          alert('❌ 現在のパスワードが一致しません。');
+          return;
+        }
+      }
+
+      const rawNext = prompt(`新しいユーザー名を入力してください（50文字以内・改行不可）：`, oldName);
+      if (rawNext === null) return;
+      const v = validateName(rawNext, '新しいユーザー名');
+      if (!v.ok) { alert('❌ ' + v.error); return; }
+      const newName = v.value;
+      if (newName === oldName) return;
+
+      const { data: dup } = await sb.from('app_users').select('username').eq('username', newName).maybeSingle();
+      if (dup) { alert(`❌ 「${newName}」はすでに使われています。別の名前にしてください。`); return; }
+
+      const status = document.getElementById('login-status');
+      status.textContent = '名前を変更してデータを引き継ぎ中...';
+
+      // app_users 更新
+      const { error: upUserErr } = await sb.from('app_users').update({ username: newName }).eq('username', oldName);
+      if (upUserErr) { alert('名前変更エラー: ' + upUserErr.message); return; }
+
+      // 投稿・スコア・界隈メンバーを引き継ぎ
+      await Promise.all([
+        sb.from('tier_lists').update({ author: newName }).eq('author', oldName),
+        sb.from('quiz_scores').update({ player_name: newName }).eq('player_name', oldName)
+      ]);
+
+      const { data: rooms } = await sb.from('communities').select('*');
+      if (rooms) {
+        const roomUpdates = [];
+        rooms.forEach(r => {
+          const members = r.members || [];
+          const banned = r.banned_users || [];
+          let changed = false;
+          const nextMembers = members.map(m => { if (m === oldName) { changed = true; return newName; } return m; });
+          const nextBanned = banned.map(b => { if (b === oldName) { changed = true; return newName; } return b; });
+          if (changed) {
+            roomUpdates.push(sb.from('communities').update({ members: nextMembers, banned_users: nextBanned }).eq('id', r.id));
+          }
+        });
+        if (roomUpdates.length > 0) await Promise.all(roomUpdates);
+      }
+
+      publicName = newName;
+      localStorage.setItem('tier_public_name', publicName);
+      document.getElementById('public-name-input').value = publicName;
+      document.getElementById('current-login-label').textContent = `ログイン中: ${publicName}`;
+      status.textContent = `✅ ユーザー名を「${newName}」に変更しました！`;
+      SE.hit();
+      updateUserUI();
+      await loadDriveLists();
+    });
+
+    // パスワード変更／解除
     document.getElementById('change-pass-btn').addEventListener('click', async () => {
       if (!publicName) return;
       const inputName = document.getElementById('public-name-input').value.trim();
@@ -1083,7 +1181,9 @@
     });
 
     document.getElementById('save-comm-name-btn').addEventListener('click', () => {
-      commName = document.getElementById('comm-name-input').value.trim();
+      const v = validateName(document.getElementById('comm-name-input').value, '界隈用の名前', true);
+      if (!v.ok) { document.getElementById('join-comm-status').textContent = '❌ ' + v.error; return; }
+      commName = v.value;
       localStorage.setItem('tier_comm_name', commName);
       updateUserUI();
       document.getElementById('join-comm-status').textContent = '界隈内で使う名前を保存しました。';
@@ -1120,8 +1220,11 @@
         await sb.from('communities').update({ members: [...members, publicName] }).eq('id', room.id);
       }
 
+      const v = validateName(document.getElementById('comm-name-input').value, '界隈用の名前', true);
+      if (!v.ok) { status.textContent = '❌ ' + v.error; return; }
+
       currentCommunity = room.name;
-      commName = document.getElementById('comm-name-input').value.trim();
+      commName = v.value;
       localStorage.setItem('tier_community', currentCommunity);
       localStorage.setItem('tier_comm_name', commName);
 
@@ -1137,7 +1240,7 @@
     });
 
     // ============================================================
-    // 全体向けのお題を今の界隈へ持ち込む（テンプレートコピー）
+    // 全体向けのお題を今の界隈へ持ち込む
     // ============================================================
     async function bringTopicToCommunity(title, allIds) {
       if (!currentCommunity) return;
@@ -1208,12 +1311,62 @@
     });
 
     // ============================================================
-    // 管理者専用：界隈・メンバー強制追加・BAN管理パネル
+    // 管理者専用：界隈管理 ＆ 全登録ユーザー一覧
     // ============================================================
     async function openAdminModal() {
       if (!isAdmin()) return;
       document.getElementById('admin-modal').style.display = 'flex';
-      await renderAdminRooms();
+      await Promise.all([renderAdminRooms(), renderAdminUsers()]);
+    }
+
+    async function renderAdminUsers() {
+      const box = document.getElementById('admin-users-list');
+      const header = document.getElementById('admin-users-header');
+      box.textContent = '読み込み中...';
+
+      const { data: users, error } = await sb
+        .from('app_users')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) { box.textContent = '読み込みエラー: ' + error.message; return; }
+      const list = users || [];
+      header.textContent = `📋 登録ユーザー一覧（全${list.length}人）`;
+
+      if (list.length === 0) {
+        box.innerHTML = '<div style="color:var(--muted); font-size:0.85rem;">登録ユーザーがいません。</div>';
+        return;
+      }
+
+      const table = document.createElement('table');
+      table.innerHTML = '<tr><th>ユーザー名</th><th>パス</th><th>登録日</th><th>管理</th></tr>';
+      list.forEach(u => {
+        const tr = document.createElement('tr');
+        const dateStr = u.created_at ? new Date(u.created_at).toLocaleDateString('ja-JP') : '-';
+        const hasPass = u.password_hash ? '🔑 あり' : 'なし';
+        const isSelf = u.username === ADMIN_NAME;
+        tr.innerHTML = `
+          <td><span class="player-link">👤 ${u.username}</span></td>
+          <td style="font-size:0.8rem;">${hasPass}</td>
+          <td style="font-size:0.8rem; color:var(--muted);">${dateStr}</td>
+          <td>${isSelf ? '<span style="font-size:0.75rem; color:var(--muted);">管理者</span>' : '<button class="danger btn-del-account" style="padding:3px 6px; font-size:0.72rem;">削除</button>'}</td>
+        `;
+        tr.querySelector('.player-link').addEventListener('click', () => {
+          document.getElementById('admin-modal').style.display = 'none';
+          openPlayerMyPage(u.username);
+        });
+        const delBtn = tr.querySelector('.btn-del-account');
+        if (delBtn) {
+          delBtn.addEventListener('click', async () => {
+            if (!confirm(`ユーザー「${u.username}」のアカウント登録を削除しますか？`)) return;
+            await sb.from('app_users').delete().eq('username', u.username);
+            renderAdminUsers();
+          });
+        }
+        table.appendChild(tr);
+      });
+      box.innerHTML = '';
+      box.appendChild(table);
     }
 
     async function renderAdminRooms() {
@@ -1253,7 +1406,7 @@
             <span class="member-list">${members.length === 0 ? '<span style="color:var(--muted);">なし</span>' : ''}</span>
           </div>
           <div class="controls" style="margin-bottom:10px;">
-            <input type="text" class="member-input" placeholder="追加するユーザー名（全体名）" style="padding:5px 8px; font-size:0.8rem; flex:1;" />
+            <input type="text" class="member-input" maxlength="50" placeholder="追加するユーザー名（全体名）" style="padding:5px 8px; font-size:0.8rem; flex:1;" />
             <button class="btn-add-member" style="font-size:0.75rem; padding:5px 8px;">＋ 界隈に追加</button>
           </div>
 
@@ -1262,7 +1415,7 @@
             <span class="ban-list">${banned.length === 0 ? '<span style="color:var(--muted);">なし</span>' : ''}</span>
           </div>
           <div class="controls">
-            <input type="text" class="ban-input" placeholder="BANするユーザー名" style="padding:5px 8px; font-size:0.8rem; flex:1;" />
+            <input type="text" class="ban-input" maxlength="50" placeholder="BANするユーザー名" style="padding:5px 8px; font-size:0.8rem; flex:1;" />
             <button class="danger btn-add-ban" style="font-size:0.75rem; padding:5px 8px;">BAN追加</button>
           </div>
         `;
@@ -1290,8 +1443,10 @@
         });
 
         div.querySelector('.btn-add-member').addEventListener('click', async () => {
-          const target = div.querySelector('.member-input').value.trim();
-          if (!target || members.includes(target)) return;
+          const v = validateName(div.querySelector('.member-input').value, 'ユーザー名');
+          if (!v.ok) { alert(v.error); return; }
+          const target = v.value;
+          if (members.includes(target)) return;
           const nextMembers = [...members, target];
           const nextBanned = banned.filter(x => x !== target);
           await sb.from('communities').update({ members: nextMembers, banned_users: nextBanned }).eq('id', room.id);
@@ -1313,8 +1468,10 @@
         });
 
         div.querySelector('.btn-add-ban').addEventListener('click', async () => {
-          const target = div.querySelector('.ban-input').value.trim();
-          if (!target || banned.includes(target)) return;
+          const v = validateName(div.querySelector('.ban-input').value, 'ユーザー名');
+          if (!v.ok) { alert(v.error); return; }
+          const target = v.value;
+          if (banned.includes(target)) return;
           const nextBanned = [...banned, target];
           const nextMembers = members.filter(x => x !== target);
           await sb.from('communities').update({ banned_users: nextBanned, members: nextMembers }).eq('id', room.id);
@@ -1346,10 +1503,11 @@
     });
 
     document.getElementById('create-room-btn').addEventListener('click', async () => {
-      const name = document.getElementById('new-room-name').value.trim();
+      const v = validateName(document.getElementById('new-room-name').value, '部屋名');
+      if (!v.ok) { alert(v.error); return; }
       const passcode = document.getElementById('new-room-pass').value.trim();
-      if (!name || !passcode) { alert('部屋名と合言葉を入力してください。'); return; }
-      const { error } = await sb.from('communities').insert([{ name, passcode, members: [ADMIN_NAME] }]);
+      if (!passcode) { alert('合言葉を入力してください。'); return; }
+      const { error } = await sb.from('communities').insert([{ name: v.value, passcode, members: [ADMIN_NAME] }]);
       if (error) { alert('作成エラー: ' + error.message); return; }
       document.getElementById('new-room-name').value = '';
       document.getElementById('new-room-pass').value = '';
@@ -2115,13 +2273,10 @@
       const nameInput = document.getElementById('char-name-input');
       const fileInput = document.getElementById('char-file-input');
       const status = document.getElementById('upload-status');
-      const name = nameInput.value.trim();
+      const v = validateName(nameInput.value, '選択肢の名前');
+      if (!v.ok) { status.textContent = '❌ ' + v.error; return; }
+      const name = v.value;
       const file = fileInput.files[0] || pastedFile;
-
-      if (!name) {
-        status.textContent = '名前を入力してください（画像はなくても追加できます）。';
-        return;
-      }
 
       status.textContent = file ? '圧縮してアップロード中...' : '文字カードを追加中...';
       try {
@@ -2161,9 +2316,14 @@
     }
 
     document.getElementById('save-btn').addEventListener('click', async () => {
-      const title = document.getElementById('tier-title').value.trim() || '無題のティア表';
+      const titleV = validateName(document.getElementById('tier-title').value || '無題のティア表', 'お題');
+      if (!titleV.ok) { alert('❌ ' + titleV.error); return; }
       const scope = document.getElementById('tier-scope-select').value || 'public';
-      const author = document.getElementById('tier-author').value.trim() || getMyNameForScope(scope);
+      const authorV = validateName(document.getElementById('tier-author').value || getMyNameForScope(scope), '作成者名');
+      if (!authorV.ok) { alert('❌ ' + authorV.error); return; }
+
+      const title = titleV.value;
+      const author = authorV.value;
       const data = getCurrentPlacement();
       const placedCount = Object.values(data).flat().length;
       if (placedCount === 0) {
@@ -2224,10 +2384,14 @@
     });
 
     document.getElementById('save-template-btn').addEventListener('click', async () => {
-      const title = document.getElementById('tier-title').value.trim();
-      if (!title) { alert('お題の名前を入力してください（例：神台ランキング）'); return; }
+      const titleV = validateName(document.getElementById('tier-title').value, 'お題');
+      if (!titleV.ok) { alert('❌ ' + titleV.error); return; }
       const scope = document.getElementById('tier-scope-select').value || 'public';
-      const author = document.getElementById('tier-author').value.trim() || getMyNameForScope(scope);
+      const authorV = validateName(document.getElementById('tier-author').value || getMyNameForScope(scope), '作成者名');
+      if (!authorV.ok) { alert('❌ ' + authorV.error); return; }
+
+      const title = titleV.value;
+      const author = authorV.value;
       const allIdsOnScreen = [...new Set(Array.from(document.querySelectorAll('.char-card')).map(c => c.dataset.id))];
       if (allIdsOnScreen.length === 0) {
         alert('まずは選択肢を1つ以上追加してください。');
@@ -2297,6 +2461,12 @@
 
     document.getElementById('check-quiz-btn').addEventListener('click', async () => {
       if (!quizAnswerData || isCleared) return;
+      const playerV = validateName(
+        document.getElementById('player-name').value || getMyNameForScope(getItemCommunity(currentQuizItem)),
+        'プレイヤー名'
+      );
+      if (!playerV.ok) { alert('❌ ' + playerV.error); return; }
+
       const guess = getCurrentPlacement();
       const answerMap = {};
       let total = 0;
@@ -2324,7 +2494,7 @@
         unlockTier(currentQuizItem);
         document.getElementById('after-quiz-view-btn').style.display = 'inline-block';
 
-        const player = document.getElementById('player-name').value.trim() || getMyNameForScope(getItemCommunity(currentQuizItem));
+        const player = playerV.value;
         const score = Math.max(10, Math.round(total * 100 / Math.max(1, attempts)));
         await sb.from('quiz_scores').insert([{ tier_list_id: currentQuizItem.id, player_name: player, attempts, score }]);
         await loadScoreboard();
