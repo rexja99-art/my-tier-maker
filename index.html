@@ -274,7 +274,6 @@
         <button class="secondary" id="close-login-btn" style="padding:4px 8px;">閉じる</button>
       </div>
 
-      <!-- 1. 全体ログイン（任意パスワード） -->
       <div class="section-box">
         <div style="font-weight:bold; font-size:0.9rem; margin-bottom:4px;">🌐 ログイン（全体向けの名前）</div>
         <div style="font-size:0.78rem; color:var(--muted); margin-bottom:8px;">
@@ -291,7 +290,6 @@
         </div>
       </div>
 
-      <!-- 2. 所属済みの界隈（パス不要でワンクリック） -->
       <div class="section-box" id="my-comms-box" style="display:none;">
         <div style="font-weight:bold; font-size:0.9rem; margin-bottom:4px;">🔒 所属している界隈（パス不要）</div>
         <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">
@@ -307,7 +305,6 @@
         </div>
       </div>
 
-      <!-- 3. 合言葉で新しい界隈に参加 -->
       <div class="section-box">
         <div style="font-weight:bold; font-size:0.9rem; margin-bottom:4px;">🔑 合言葉で新しい界隈に参加</div>
         <div style="font-size:0.78rem; color:var(--muted); margin-bottom:8px;">
@@ -342,6 +339,21 @@
 
       <div style="font-weight:bold; font-size:0.9rem; margin-bottom:6px;">📋 登録済みの界隈一覧</div>
       <div id="admin-rooms-list">読み込み中...</div>
+    </div>
+  </div>
+
+  <!-- 管理者専用：お題の公開範囲（界隈）移動モーダル -->
+  <div id="move-scope-modal" class="modal-overlay">
+    <div class="modal-box" style="max-width:420px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:1rem;">🔄 お題の公開範囲を変更</h3>
+        <button class="secondary" id="close-move-scope-btn" style="padding:4px 8px;">閉じる</button>
+      </div>
+      <div id="move-scope-desc" style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;"></div>
+      <div class="controls">
+        <select id="move-scope-select" style="flex:1;"></select>
+        <button id="confirm-move-scope-btn" class="template-btn">変更する</button>
+      </div>
     </div>
   </div>
 
@@ -535,6 +547,7 @@
     let attempts = 0;
     let isCleared = false;
     let pastedFile = null;
+    let moveScopeTarget = null;
 
     // テーマ管理
     const themeSelect = document.getElementById('theme-select');
@@ -546,7 +559,6 @@
     applyTheme(localStorage.getItem('tier_theme') || 'system');
     themeSelect.addEventListener('change', () => applyTheme(themeSelect.value));
 
-    // パスワードハッシュ化（SHA-256）
     async function hashPassword(text) {
       if (!text) return '';
       if (window.crypto && crypto.subtle) {
@@ -624,10 +636,9 @@
     }
 
     // ============================================================
-    // ユーザー認証＆界隈セッション確認（起動時）
+    // ユーザー認証＆界隈セッション確認
     // ============================================================
     async function verifyUserAndCommunitySession() {
-      // 1. ユーザーパスワード整合チェック
       if (publicName) {
         const { data: userRow } = await sb.from('app_users').select('*').eq('username', publicName).maybeSingle();
         if (userRow && userRow.password_hash && userRow.password_hash !== publicPassHash) {
@@ -643,7 +654,6 @@
         }
       }
 
-      // 2. 界隈リスト取得＆所属チェック
       const { data: rooms } = await sb.from('communities').select('*').order('created_at', { ascending: false });
       allCommunities = rooms || [];
 
@@ -727,7 +737,6 @@
       document.getElementById('change-pass-btn').style.display = publicName ? 'inline-block' : 'none';
       document.getElementById('leave-comm-btn').style.display = currentCommunity ? 'inline-block' : 'none';
 
-      // 最新の界隈一覧を取得して、自分が所属している界隈ボタンを表示
       const { data: rooms } = await sb.from('communities').select('*').order('created_at', { ascending: false });
       allCommunities = rooms || [];
       renderMyCommunitiesInModal();
@@ -777,7 +786,6 @@
       document.getElementById('login-modal').style.display = 'none';
     });
 
-    // ログイン / 登録（任意パスワード対応）
     document.getElementById('save-public-name-btn').addEventListener('click', async () => {
       const name = document.getElementById('public-name-input').value.trim();
       const rawPass = document.getElementById('public-pass-input').value;
@@ -791,14 +799,12 @@
       if (error) { status.textContent = 'エラー（app_usersテーブルを確認してください）: ' + error.message; return; }
 
       if (!existing) {
-        // 新規登録
         const { error: insErr } = await sb.from('app_users').insert([{ username: name, password_hash: passHash }]);
         if (insErr) { status.textContent = '登録エラー: ' + insErr.message; return; }
         status.textContent = rawPass
           ? `「${name}」をパスワード付きで登録・ログインしました！`
           : `「${name}」をパスワードなしで登録・ログインしました！`;
       } else {
-        // 既存ユーザー
         if (existing.password_hash) {
           if (existing.password_hash !== passHash) {
             status.textContent = '❌ パスワードが違います（なりすまし防止のためログインできません）';
@@ -806,7 +812,6 @@
           }
           status.textContent = `「${name}」でログインしました！`;
         } else {
-          // パスワード未設定のユーザー
           status.textContent = `「${name}」でログインしました！（パスワード未設定）`;
         }
       }
@@ -823,7 +828,6 @@
       renderCurrentHomeTab();
     });
 
-    // ログイン中ユーザーのパスワード変更／解除
     document.getElementById('change-pass-btn').addEventListener('click', async () => {
       if (!publicName) return;
       const nextPass = prompt(`「${publicName}」の新しいパスワードを入力してください。\n（空欄でOKを押すとパスワードなしに解除されます）`);
@@ -845,7 +849,6 @@
       document.getElementById('join-comm-status').textContent = '界隈内で使う名前を保存しました。';
     });
 
-    // 合言葉で新しい界隈に参加（成功したら自動でmembersに登録→次回からパス不要）
     document.getElementById('join-comm-btn').addEventListener('click', async () => {
       if (!publicName) {
         document.getElementById('join-comm-status').textContent = '先に上の「ログイン」を完了してください。';
@@ -872,7 +875,6 @@
         return;
       }
 
-      // メンバー一覧に自動登録（次回から合言葉不要）
       const members = room.members || [];
       if (!members.includes(publicName)) {
         await sb.from('communities').update({ members: [...members, publicName] }).eq('id', room.id);
@@ -892,6 +894,50 @@
       leaveCommunitySilent();
       document.getElementById('login-modal').style.display = 'none';
       loadDriveLists();
+    });
+
+    // ============================================================
+    // 管理者専用：お題の公開範囲（界隈）一括変更モーダル
+    // ============================================================
+    async function openMoveScopeModal(title, currentComm, itemsInTopic) {
+      if (!isAdmin()) return;
+      const { data: rooms } = await sb.from('communities').select('*').order('created_at', { ascending: false });
+      allCommunities = rooms || [];
+
+      moveScopeTarget = { title, currentComm, itemsInTopic };
+      document.getElementById('move-scope-desc').textContent =
+        `お題「${title}」（${itemsInTopic.length}件の投稿）の公開範囲をまとめて変更します。`;
+
+      const sel = document.getElementById('move-scope-select');
+      sel.innerHTML = `<option value="public">🌐 全体向け（誰でも閲覧可）</option>`;
+      allCommunities.forEach(r => {
+        sel.innerHTML += `<option value="${r.name}">🔒 界隈「${r.name}」限定</option>`;
+      });
+      sel.value = currentComm;
+      document.getElementById('move-scope-modal').style.display = 'flex';
+    }
+
+    document.getElementById('close-move-scope-btn').addEventListener('click', () => {
+      document.getElementById('move-scope-modal').style.display = 'none';
+    });
+
+    document.getElementById('confirm-move-scope-btn').addEventListener('click', async () => {
+      if (!moveScopeTarget || !isAdmin()) return;
+      const nextScope = document.getElementById('move-scope-select').value;
+      if (nextScope === moveScopeTarget.currentComm) {
+        document.getElementById('move-scope-modal').style.display = 'none';
+        return;
+      }
+
+      const updates = moveScopeTarget.itemsInTopic.map(item => {
+        const nextData = { ...(item.data || {}), _community: nextScope };
+        return sb.from('tier_lists').update({ data: nextData }).eq('id', item.id);
+      });
+      await Promise.all(updates);
+
+      document.getElementById('move-scope-modal').style.display = 'none';
+      SE.hit();
+      await loadDriveLists();
     });
 
     // ============================================================
@@ -933,7 +979,6 @@
             </div>
           </div>
 
-          <!-- 所属メンバー（管理者が好き勝手にぶち込める） -->
           <div style="font-size:0.8rem; margin-bottom:4px;">
             👥 所属メンバー（パス不要で入室可）：
             <span class="member-list">${members.length === 0 ? '<span style="color:var(--muted);">なし</span>' : ''}</span>
@@ -943,7 +988,6 @@
             <button class="btn-add-member" style="font-size:0.75rem; padding:5px 8px;">＋ 界隈に追加</button>
           </div>
 
-          <!-- BANリスト -->
           <div style="font-size:0.8rem; margin-bottom:4px;">
             🚫 BAN中ユーザー：
             <span class="ban-list">${banned.length === 0 ? '<span style="color:var(--muted);">なし</span>' : ''}</span>
@@ -954,7 +998,6 @@
           </div>
         `;
 
-        // メンバータグ描画＆除外
         const memberListEl = div.querySelector('.member-list');
         members.forEach(u => {
           const tag = document.createElement('span');
@@ -968,18 +1011,16 @@
           memberListEl.appendChild(tag);
         });
 
-        // メンバー強制追加
         div.querySelector('.btn-add-member').addEventListener('click', async () => {
           const target = div.querySelector('.member-input').value.trim();
           if (!target || members.includes(target)) return;
           const nextMembers = [...members, target];
-          const nextBanned = banned.filter(x => x !== target); // BAN中だった場合は解除
+          const nextBanned = banned.filter(x => x !== target);
           await sb.from('communities').update({ members: nextMembers, banned_users: nextBanned }).eq('id', room.id);
           SE.hit();
           renderAdminRooms();
         });
 
-        // BANタグ描画＆解除
         const banListEl = div.querySelector('.ban-list');
         banned.forEach(u => {
           const tag = document.createElement('span');
@@ -993,7 +1034,6 @@
           banListEl.appendChild(tag);
         });
 
-        // BAN追加（メンバーからも同時に除外）
         div.querySelector('.btn-add-ban').addEventListener('click', async () => {
           const target = div.querySelector('.ban-input').value.trim();
           if (!target || banned.includes(target)) return;
@@ -1004,7 +1044,6 @@
           renderAdminRooms();
         });
 
-        // 合言葉変更
         div.querySelector('.btn-change-pass').addEventListener('click', async () => {
           const nextPass = prompt(`「${room.name}」の新しい合言葉を入力してください：`, room.passcode);
           if (!nextPass || !nextPass.trim()) return;
@@ -1012,7 +1051,6 @@
           renderAdminRooms();
         });
 
-        // 部屋削除
         div.querySelector('.btn-del-room').addEventListener('click', async () => {
           if (!confirm(`界隈「${room.name}」を削除しますか？`)) return;
           await sb.from('communities').delete().eq('id', room.id);
@@ -1041,7 +1079,6 @@
       renderAdminRooms();
     });
 
-    // 管理者によるユーザー削除＆（界隈内なら）BAN
     async function adminRemoveUserFromScope(playerName) {
       if (!isAdmin()) return;
       const scopedTiers = allTierLists.filter(isVisibleInCurrentScope);
@@ -1603,6 +1640,7 @@
             </div>
             <div class="drive-header-btns">
               <button class="template-btn btn-tpl" style="font-size:0.75rem; padding:6px 8px;">📝 自分も作る</button>
+              ${isAdmin() ? `<button class="secondary btn-move-scope" style="font-size:0.75rem; padding:6px 7px;" title="公開範囲（界隈）を変更">🔄</button>` : ''}
               ${canDeleteTopic ? `<button class="danger btn-del-topic" style="font-size:0.75rem; padding:6px 7px;" title="このお題をまるごと削除">🗑</button>` : ''}
             </div>
           </div>
@@ -1618,6 +1656,11 @@
           if (repId) history.replaceState(null, '', `?template=${repId}`);
           openEditorMode('template', repForTemplate);
         });
+
+        const moveBtn = card.querySelector('.btn-move-scope');
+        if (moveBtn) {
+          moveBtn.addEventListener('click', () => openMoveScopeModal(title, comm, allItemsInTopic));
+        }
 
         const delTopicBtn = card.querySelector('.btn-del-topic');
         if (delTopicBtn) {
