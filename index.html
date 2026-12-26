@@ -109,6 +109,7 @@
     .author-name { font-size: 0.85rem; font-weight: bold; }
     .author-btns { display: flex; gap: 4px; flex-wrap: wrap; }
     .author-btns button { font-size: 0.75rem; padding: 5px 8px; }
+    .empty-note { font-size: 0.8rem; color: #888; padding: 4px 2px; }
 
     /* モーダル共通 */
     .modal-overlay {
@@ -119,9 +120,7 @@
       background: var(--panel); padding: 20px; border-radius: 10px;
       width: 90%; max-width: 420px; max-height: 80vh; overflow-y: auto; border: 1px solid #444;
     }
-    .picker-grid {
-      display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0;
-    }
+    .picker-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
     .picker-item {
       width: 64px; height: 64px; position: relative; cursor: pointer;
       border-radius: 4px; overflow: hidden; border: 2px solid #444;
@@ -234,7 +233,9 @@
   <div id="home-view">
     <div class="panel" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
       <div>お題ごとにみんなのクイズに挑戦しよう！（閲覧はクイズ後に解放されます）</div>
-      <button id="go-create-btn">＋ 新しいお題でティア表を作る</button>
+      <div class="controls">
+        <button id="go-create-btn">＋ 新しいお題・ティア表を作る</button>
+      </div>
     </div>
 
     <div class="tabs">
@@ -256,7 +257,7 @@
     <div class="panel" id="upload-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
         <div style="font-size:0.85rem; color:#ccc;">
-          ① このランキングの選択肢を追加（ファイル選択 または <strong>画像をコピーして Ctrl+V</strong>）
+          ① このお題の選択肢を追加（ファイル選択 または <strong>画像をコピーして Ctrl+V</strong>）
         </div>
         <button class="secondary" id="open-picker-btn" style="font-size:0.75rem; padding:4px 8px;">📂 過去キャラから追加</button>
       </div>
@@ -278,7 +279,7 @@
 
     <!-- キャラプール -->
     <div class="panel">
-      <div style="font-size:0.85rem; margin-bottom:6px; color:#ccc;">未分類（ドラッグ＆ドロップで上の表に移動）</div>
+      <div style="font-size:0.85rem; margin-bottom:6px; color:#ccc;">未分類（ドラッグ＆ドロップで上の表に移動／お題だけ公開する時は未分類のままでOK）</div>
       <div id="pool"></div>
     </div>
 
@@ -287,7 +288,8 @@
       <div class="controls">
         <input type="text" id="tier-title" placeholder="お題（例：可愛さランキング、神台ランキング）" />
         <input type="text" id="tier-author" placeholder="作成者名" />
-        <button id="save-btn">保存してホームに公開（同名は上書き）</button>
+        <button id="save-btn">ランキングを保存して公開</button>
+        <button id="save-template-btn" class="template-btn">📦 お題だけ公開する</button>
         <button class="secondary" id="reset-btn">配置を戻す</button>
       </div>
       <div class="share-box" id="share-box"></div>
@@ -338,8 +340,15 @@
     let isCleared = false;
     let pastedFile = null;
 
-    function isAdmin() {
-      return currentUser === ADMIN_NAME;
+    function isAdmin() { return currentUser === ADMIN_NAME; }
+    function isTemplateOnly(item) { return Boolean(item?.data && Array.isArray(item.data._template_pool)); }
+
+    function extractAllIdsFromItem(item) {
+      if (!item?.data) return [];
+      if (isTemplateOnly(item)) return item.data._template_pool;
+      return Object.entries(item.data)
+        .filter(([k]) => !k.startsWith('_'))
+        .flatMap(([, v]) => Array.isArray(v) ? v : []);
     }
 
     function unlockTier(id) {
@@ -564,6 +573,7 @@
         document.getElementById('tier-author').value = tierData.author;
 
         Object.entries(tierData.data).forEach(([tierKey, ids]) => {
+          if (tierKey.startsWith('_')) return;
           const container = document.querySelector(`.tier-items[data-tier="${tierKey}"]`);
           if (!container) return;
           ids.forEach(id => {
@@ -580,7 +590,7 @@
         document.getElementById('tier-title').value = tierData.title;
         document.getElementById('tier-author').value = currentUser;
 
-        const targetIds = [...new Set(Object.values(tierData.data).flat())];
+        const targetIds = [...new Set(extractAllIdsFromItem(tierData))];
         targetIds.forEach(id => {
           if (charMap[id]) pool.appendChild(createCharCard(charMap[id]));
         });
@@ -597,7 +607,7 @@
         document.getElementById('quiz-info').textContent =
           `お題：「${tierData.title}」（${tierData.author}さんのティア表）— 全員一致するまで入れ替えて当てろ！`;
 
-        const targetIds = [...new Set(Object.values(quizAnswerData).flat())];
+        const targetIds = [...new Set(extractAllIdsFromItem(tierData))];
         targetIds.forEach(id => {
           if (charMap[id]) pool.appendChild(createCharCard(charMap[id]));
         });
@@ -610,7 +620,7 @@
     document.getElementById('go-create-btn').addEventListener('click', () => openEditorMode('create'));
 
     // ============================================================
-    // ホーム画面（administratorは全削除可能、一般は自分の投稿のみ削除可能）
+    // ホーム画面（お題のみテンプレートにも対応）
     // ============================================================
     async function loadDriveLists() {
       const { data, error } = await sb
@@ -627,8 +637,8 @@
       renderDriveList();
     }
 
-    async function deleteTierList(id, title, author) {
-      if (!confirm(`「${title}」（作成者：${author}）を削除しますか？\n（この操作は元に戻せません）`)) return;
+    async function deleteTierList(id, title, authorLabel) {
+      if (!confirm(`「${title}」（${authorLabel}）を削除しますか？\n（この操作は元に戻せません）`)) return;
       const { error } = await sb.from('tier_lists').delete().eq('id', id);
       if (error) { alert('削除エラー: ' + error.message); return; }
       SE.miss();
@@ -650,7 +660,7 @@
       }
 
       if (list.length === 0) {
-        container.innerHTML = `<div style="color:#aaa;">${currentTab === 'mine' ? 'まだあなたが作成したティア表はありません。' : 'まだ投稿がありません。「新しいお題でティア表を作る」から公開してみよう！'}</div>`;
+        container.innerHTML = `<div style="color:#aaa;">${currentTab === 'mine' ? 'まだあなたが作成した投稿はありません。' : 'まだ投稿がありません。「新しいお題・ティア表を作る」から公開してみよう！'}</div>`;
         return;
       }
 
@@ -662,9 +672,14 @@
 
       container.innerHTML = '';
       groups.forEach((items, title) => {
-        const rep = items[0];
-        const ids = Object.values(rep.data || {}).flat();
-        const thumbs = ids.slice(0, 5).map(id => charMap[id]?.image_url).filter(Boolean);
+        // テンプレート専用レコードと、実際のランキングレコードを分ける
+        const templates = items.filter(isTemplateOnly);
+        const rankings = items.filter(i => !isTemplateOnly(i));
+
+        // キャラ一覧はグループ内の全アイテムから重複なしで集める
+        const allIds = [...new Set(items.flatMap(extractAllIdsFromItem))];
+        const thumbs = allIds.slice(0, 5).map(id => charMap[id]?.image_url).filter(Boolean);
+        const repForTemplate = { title, data: { _template_pool: allIds } };
 
         const card = document.createElement('div');
         card.className = 'drive-card';
@@ -672,61 +687,77 @@
           <div class="drive-header">
             <div>
               <div class="drive-title">${title}</div>
-              <div class="drive-meta">${items.length}人が作成 ・ ${ids.length}体</div>
+              <div class="drive-meta">${rankings.length}人が作成 ・ ${allIds.length}体</div>
             </div>
             <button class="template-btn btn-tpl" style="font-size:0.75rem; padding:6px 8px;">📝 自分も作る</button>
           </div>
           <div class="thumb-row">
             ${thumbs.map(src => `<img src="${src}" alt="">`).join('')}
-            ${ids.length > 5 ? `<span style="font-size:0.75rem; color:#aaa; align-self:center;">+${ids.length - 5}</span>` : ''}
+            ${allIds.length > 5 ? `<span style="font-size:0.75rem; color:#aaa; align-self:center;">+${allIds.length - 5}</span>` : ''}
           </div>
           <div class="author-list"></div>
         `;
 
         card.querySelector('.btn-tpl').addEventListener('click', () => {
-          history.replaceState(null, '', `?template=${rep.id}`);
-          openEditorMode('template', rep);
+          const repId = (templates[0] || rankings[0])?.id;
+          if (repId) history.replaceState(null, '', `?template=${repId}`);
+          openEditorMode('template', repForTemplate);
         });
 
         const authorListEl = card.querySelector('.author-list');
-        items.forEach(item => {
-          const isMine = currentUser && item.author === currentUser;
-          const canDelete = isAdmin() || isMine;
-          const isUnlocked = isMine || isAdmin() || unlockedTierIds.has(item.id);
 
-          const row = document.createElement('div');
-          row.className = 'author-row';
-          row.innerHTML = `
-            <span class="author-name">👤 ${item.author}</span>
-            <div class="author-btns">
-              <button class="quiz-btn btn-quiz">🎯 クイズ</button>
-              ${isUnlocked ? `<button class="secondary btn-view">${isMine ? '✏ 見る/編集' : '👀 見る'}</button>` : ''}
-              ${canDelete ? `<button class="danger btn-del" title="この投稿を削除">🗑</button>` : ''}
-            </div>
+        if (rankings.length === 0) {
+          const tpl = templates[0];
+          const canDelTpl = tpl && (isAdmin() || tpl.author === currentUser);
+          const emptyRow = document.createElement('div');
+          emptyRow.className = 'author-row';
+          emptyRow.innerHTML = `
+            <span class="empty-note">📦 お題のみ（提案: ${tpl?.author || '不明'}）— まだ回答なし</span>
+            ${canDelTpl ? `<button class="danger btn-del-tpl" style="font-size:0.75rem; padding:4px 7px;" title="このお題を削除">🗑</button>` : ''}
           `;
+          const delTplBtn = emptyRow.querySelector('.btn-del-tpl');
+          if (delTplBtn) {
+            delTplBtn.addEventListener('click', () => deleteTierList(tpl.id, title, 'お題テンプレート'));
+          }
+          authorListEl.appendChild(emptyRow);
+        } else {
+          rankings.forEach(item => {
+            const isMine = currentUser && item.author === currentUser;
+            const canDelete = isAdmin() || isMine;
+            const isUnlocked = isMine || isAdmin() || unlockedTierIds.has(item.id);
 
-          row.querySelector('.btn-quiz').addEventListener('click', () => {
-            history.replaceState(null, '', `?quiz=${item.id}`);
-            openEditorMode('quiz', item);
+            const row = document.createElement('div');
+            row.className = 'author-row';
+            row.innerHTML = `
+              <span class="author-name">👤 ${item.author}</span>
+              <div class="author-btns">
+                <button class="quiz-btn btn-quiz">🎯 クイズ</button>
+                ${isUnlocked ? `<button class="secondary btn-view">${isMine ? '✏ 見る/編集' : '👀 見る'}</button>` : ''}
+                ${canDelete ? `<button class="danger btn-del" title="この投稿を削除">🗑</button>` : ''}
+              </div>
+            `;
+
+            row.querySelector('.btn-quiz').addEventListener('click', () => {
+              history.replaceState(null, '', `?quiz=${item.id}`);
+              openEditorMode('quiz', item);
+            });
+
+            const viewBtn = row.querySelector('.btn-view');
+            if (viewBtn) {
+              viewBtn.addEventListener('click', () => {
+                history.replaceState(null, '', `?tier=${item.id}`);
+                openEditorMode('view', item);
+              });
+            }
+
+            const delBtn = row.querySelector('.btn-del');
+            if (delBtn) {
+              delBtn.addEventListener('click', () => deleteTierList(item.id, item.title, item.author));
+            }
+
+            authorListEl.appendChild(row);
           });
-
-          const viewBtn = row.querySelector('.btn-view');
-          if (viewBtn) {
-            viewBtn.addEventListener('click', () => {
-              history.replaceState(null, '', `?tier=${item.id}`);
-              openEditorMode('view', item);
-            });
-          }
-
-          const delBtn = row.querySelector('.btn-del');
-          if (delBtn) {
-            delBtn.addEventListener('click', () => {
-              deleteTierList(item.id, item.title, item.author);
-            });
-          }
-
-          authorListEl.appendChild(row);
-        });
+        }
 
         container.appendChild(card);
       });
@@ -771,7 +802,7 @@
     });
 
     // ============================================================
-    // ティア表ボード・キャラ登録・保存（同名＆同作成者は上書き）
+    // ティア表ボード・キャラ登録・保存
     // ============================================================
     function buildBoard() {
       const board = document.getElementById('tier-board');
@@ -859,38 +890,28 @@
       return data;
     }
 
+    // 通常のランキング保存（同お題・同作成者の通常ランキングがあれば上書き）
     document.getElementById('save-btn').addEventListener('click', async () => {
       const title = document.getElementById('tier-title').value.trim() || '無題のティア表';
       const author = document.getElementById('tier-author').value.trim() || currentUser || '名無し';
       const data = getCurrentPlacement();
+      const placedCount = Object.values(data).flat().length;
+      if (placedCount === 0) {
+        alert('S〜Dの表に1体以上キャラを並べてから保存してください。（お題だけ公開したい場合は紫のボタンを使ってください）');
+        return;
+      }
 
-      const { data: existing } = await sb
-        .from('tier_lists')
-        .select('id')
-        .eq('title', title)
-        .eq('author', author)
-        .maybeSingle();
+      const { data: candidates } = await sb.from('tier_lists').select('*').eq('title', title).eq('author', author);
+      const existing = (candidates || []).find(item => !isTemplateOnly(item));
 
       let savedItem, saveError, isOverwrite = false;
-
       if (existing) {
         isOverwrite = true;
-        const res = await sb
-          .from('tier_lists')
-          .update({ data, created_at: new Date().toISOString() })
-          .eq('id', existing.id)
-          .select()
-          .single();
-        savedItem = res.data;
-        saveError = res.error;
+        const res = await sb.from('tier_lists').update({ data, created_at: new Date().toISOString() }).eq('id', existing.id).select().single();
+        savedItem = res.data; saveError = res.error;
       } else {
-        const res = await sb
-          .from('tier_lists')
-          .insert([{ title, author, data }])
-          .select()
-          .single();
-        savedItem = res.data;
-        saveError = res.error;
+        const res = await sb.from('tier_lists').insert([{ title, author, data }]).select().single();
+        savedItem = res.data; saveError = res.error;
       }
 
       if (saveError) { alert('保存エラー: ' + saveError.message); return; }
@@ -903,6 +924,43 @@
         <strong>${isOverwrite ? '既存のランキングを上書き更新しました！' : 'ホーム画面に公開しました！'}</strong> 共有URL：<br>
         ・🎯 ${author}のクイズURL: <a href="${base}?quiz=${savedItem.id}">${base}?quiz=${savedItem.id}</a><br>
         ・📝 同じお題で作るURL: <a href="${base}?template=${savedItem.id}">${base}?template=${savedItem.id}</a>
+      `;
+    });
+
+    // お題（テンプレート）だけ公開
+    document.getElementById('save-template-btn').addEventListener('click', async () => {
+      const title = document.getElementById('tier-title').value.trim();
+      if (!title) { alert('お題の名前を入力してください（例：神台ランキング）'); return; }
+      const author = document.getElementById('tier-author').value.trim() || currentUser || '名無し';
+      const allIdsOnScreen = [...new Set(Array.from(document.querySelectorAll('.char-card')).map(c => c.dataset.id))];
+      if (allIdsOnScreen.length === 0) {
+        alert('まずは選択肢のキャラを1体以上追加してください。');
+        return;
+      }
+
+      const data = { _template_pool: allIdsOnScreen };
+      const { data: candidates } = await sb.from('tier_lists').select('*').eq('title', title);
+      const existingTpl = (candidates || []).find(isTemplateOnly);
+
+      let savedItem, saveError, isOverwrite = false;
+      if (existingTpl) {
+        isOverwrite = true;
+        const res = await sb.from('tier_lists').update({ data, author, created_at: new Date().toISOString() }).eq('id', existingTpl.id).select().single();
+        savedItem = res.data; saveError = res.error;
+      } else {
+        const res = await sb.from('tier_lists').insert([{ title, author, data }]).select().single();
+        savedItem = res.data; saveError = res.error;
+      }
+
+      if (saveError) { alert('保存エラー: ' + saveError.message); return; }
+
+      const base = location.origin + location.pathname;
+      const box = document.getElementById('share-box');
+      box.style.display = 'block';
+      SE.hit();
+      box.innerHTML = `
+        <strong>${isOverwrite ? 'お題テンプレートを更新しました！' : 'お題だけをホーム画面に公開しました！'}</strong><br>
+        ・📝 このお題で作るURL: <a href="${base}?template=${savedItem.id}">${base}?template=${savedItem.id}</a>
       `;
     });
 
@@ -943,6 +1001,7 @@
       const answerMap = {};
       let total = 0;
       Object.entries(quizAnswerData).forEach(([tier, ids]) => {
+        if (tier.startsWith('_')) return;
         ids.forEach(id => { answerMap[id] = tier; total++; });
       });
 
@@ -986,6 +1045,7 @@
       document.getElementById('after-quiz-view-btn').style.display = 'inline-block';
 
       Object.entries(quizAnswerData).forEach(([tierKey, ids]) => {
+        if (tierKey.startsWith('_')) return;
         const container = document.querySelector(`.tier-items[data-tier="${tierKey}"]`);
         if (!container) return;
         ids.forEach(id => {
@@ -1024,12 +1084,14 @@
       if (targetId) {
         const { data: tierData } = await sb.from('tier_lists').select('*').eq('id', targetId).single();
         if (tierData) {
-          if (tierId) {
+          if (templateId || isTemplateOnly(tierData)) {
+            openEditorMode('template', tierData);
+          } else if (tierId) {
             const canView = (tierData.author === currentUser) || isAdmin() || unlockedTierIds.has(tierData.id);
             openEditorMode(canView ? 'view' : 'quiz', tierData);
+          } else if (quizId) {
+            openEditorMode('quiz', tierData);
           }
-          else if (templateId) openEditorMode('template', tierData);
-          else if (quizId) openEditorMode('quiz', tierData);
           return;
         }
       }
